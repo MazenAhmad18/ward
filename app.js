@@ -311,7 +311,9 @@ function waLoad(s,a,opt){
     if(opt.play) return waResume();
     setPlaying(false); onTime(WA);
   }).catch(function(e){
-    WA.dead=true; WA.on=false;
+    WA.on=false; WA.tries=(WA.tries||0)+1;
+    WA.err=String((e&&(e.message||e.name))||e||'unknown').slice(0,60);
+    if(WA.tries>=3) WA.dead=true;
     try{ console.warn('wa fallback',e); }catch(_){}
     loadAyahEl(s,a,opt);
   });
@@ -405,6 +407,12 @@ function preloadNext(){
 }
 
 function playEl(e){
+  try{
+    if(!WA.dead && !WA.on && e===A[cur] && (window.AudioContext||window.webkitAudioContext)){
+      loadAyah(S.surah,S.ayah,{play:true});
+      return;
+    }
+  }catch(_){}
   e.playbackRate=S.speed;
   var p=e.play();
   if(p&&p.catch){ p.catch(function(err){
@@ -768,6 +776,7 @@ function paintRec(){
   renderSurahs(S.rec.id,'');
 }
 function openReciter(id){
+  WA.tries=0; WA.dead=false; WA.err='';
   var rec=RECITERS.filter(function(r){return r.id===id;})[0];
   if(!rec) return;
   S.rec=rec;
@@ -1070,15 +1079,34 @@ $('#sleep-opts').addEventListener('click',function(ev){
 });
 $('#sleep-off').addEventListener('click',function(){ setSleep(0); });
 $('#about-btn').addEventListener('click',function(){ openSheet('about'); paintDiag(); });
+try{ var _av=$('#about-ver'); if(_av) _av.addEventListener('click',verTap); }catch(_){}
+/* Diagnostics stay hidden: console only, or 7 taps on the version number. */
+var diagOpen=false, verTaps=0, verTapT=0;
+function diagText(){
+  try{
+    var d={};
+    try{ if(window.WardApp&&window.WardApp.diag) d=JSON.parse(window.WardApp.diag()||'{}'); }catch(_){}
+    var eng = WA.on ? 'محرك متواصل ✓' : ('محرك عناصر' + (WA.err?(' · سبب: '+WA.err):(WA.tries?' · محاولات: '+WA.tries:' · لم يُجرّب')));
+    var t = eng+' · قص الصمت: '+TRIMST.ok+' ✓ / '+TRIMST.fail+' ✗';
+    if(TRIMST.last) t+=' · آخر: '+(TRIMST.last.start||0)+'-'+(TRIMST.last.end||0)+' من '+(TRIMST.last.dur||0);
+    t+=' · أوامر: '+(d.count||0)+' · سيرفس: '+(d.svc?'شغال':'واقف');
+    return t;
+  }catch(e){ return '—'; }
+}
 function paintDiag(){
   try{
+    var txt=diagText();
+    try{ console.log('[ward] '+txt); }catch(_){}
     var el=$('#about-diag'); if(!el) return;
-    if(!window.WardApp||!window.WardApp.diag){ el.textContent='بدون جسر'; return; }
-    var d=JSON.parse(window.WardApp.diag()||'{}');
-    var tl=(WA.on?'محرك متواصل':'محرك عناصر')+' · قص الصمت: '+TRIMST.ok+' ✓ / '+TRIMST.fail+' ✗';
-    if(TRIMST.last) tl+=' · آخر: '+(TRIMST.last.start||0)+'-'+(TRIMST.last.end||0)+' من '+(TRIMST.last.dur||0);
-    el.textContent='آخر أمر: '+(d.last||'—')+' · '+(d.count||0)+' أمر · سيرفس: '+(d.svc?'شغال':'واقف')+' · '+tl;
-  }catch(e){ try{ $('#about-diag').textContent='—'; }catch(_){} }
+    el.textContent=txt;
+    el.style.display=diagOpen?'':'none';
+  }catch(e){}
+}
+function verTap(){
+  var now=Date.now();
+  if(now-verTapT>1600) verTaps=0;
+  verTapT=now; verTaps++;
+  if(verTaps>=7){ verTaps=0; diagOpen=!diagOpen; paintDiag(); }
 }
 $('#about-close').addEventListener('click',closeSheet);
 $('#about-veil').addEventListener('click',closeSheet);
