@@ -326,6 +326,29 @@ function finishSurah(){
    some reciters), which is what you hear as a break between ayahs. We decode
    each ayah once, keep the first/last audible sample, and play only that. */
 var TRIM={}, TRIMP={}, AC=null;
+var TRIMST={ok:0,fail:0,last:null,used:0};
+var RTAIL={};                       /* recId -> [observed tail seconds] */
+function learnedTail(id){
+  var a=RTAIL[id]; if(!a||a.length<3) return 0;
+  var b=a.slice().sort(function(x,y){return x-y;});
+  return b[Math.floor(b.length/2)];
+}
+function trimSave(){
+  if(!LS) return;
+  try{
+    var keys=Object.keys(TRIM);
+    if(keys.length>1500){ var keep={}; keys.slice(-1200).forEach(function(k){ keep[k]=TRIM[k]; }); TRIM=keep; keys=Object.keys(TRIM); }
+    localStorage.setItem('ward_trims',JSON.stringify(TRIM));
+  }catch(e){}
+}
+function trimLoad(){
+  if(!LS) return;
+  try{
+    var o=JSON.parse(localStorage.getItem('ward_trims')||'{}');
+    Object.keys(o).forEach(function(k){ if(o[k]&&typeof o[k].start==='number') TRIM[k]=o[k]; });
+    TRIMST.ok=Object.keys(TRIM).length;
+  }catch(e){}
+}
 function trimKey(rec,s,a){ return rec.id+':'+s+':'+a; }
 function ac(){
   try{
@@ -365,8 +388,18 @@ function ensureTrim(rec,s,a){
         setTimeout(function(){ if(!done) rej(new Error('decode timeout')); },6000);
       });
     })
-    .then(function(buf){ var t=computeTrim(buf); TRIM[k]=t; return t; })
-    .catch(function(){ var t={start:0,end:0,trimmed:false}; TRIM[k]=t; return t; });
+    .then(function(buf){
+      var t=computeTrim(buf);
+      if(t && t.end>0 && buf.duration>0){
+        TRIM[k]=t; TRIMST.ok++; TRIMST.last={s:s,a:a,start:+t.start.toFixed(2),end:+t.end.toFixed(2),dur:+buf.duration.toFixed(2)};
+        var rid=rec.id, tail=Math.max(0,buf.duration-t.end);
+        if(tail>0.05){ (RTAIL[rid]=RTAIL[rid]||[]).push(tail); if(RTAIL[rid].length>24) RTAIL[rid].shift(); }
+        trimSave();
+        return t;
+      }
+      throw new Error('empty');
+    })
+    .catch(function(){ TRIMST.fail++; var t={start:0,end:0,trimmed:false}; TRIM[k]=t; return t; });
   return TRIMP[k];
 }
 /* apply the start trim once metadata (and the trim) are ready */
@@ -446,8 +479,13 @@ function onTime(e){
   try{
     if(S.rec && !S.advancing){
       var tk=trimKey(S.rec,S.surah,S.ayah), tt2=TRIM[tk];
-      if(tt2 && tt2.end>0 && t>=tt2.end-0.02){
-        S.advancing=true;
+      var cut=(tt2 && tt2.end>0) ? tt2.end : 0;
+      if(!cut){
+        var lt=learnedTail(S.rec.id);
+        if(lt>0.12 && d>lt+0.6) cut=d-lt;
+      }
+      if(cut>0 && t>=cut-0.02){
+        S.advancing=true; TRIMST.used++;
         try{ e.pause(); }catch(_){}
         nextAyah();
         return;
@@ -787,8 +825,8 @@ $('#p-play').addEventListener('click',function(){
   var e=curEl();
   if(e.paused) playEl(e); else e.pause();
 });
-$('#p-prev').addEventListener('click',prevAyah);
-$('#p-next').addEventListener('click',nextAyah);
+$('#p-prev').addEventListener('click',function(){ mediaJumpSurah(-1); });
+$('#p-next').addEventListener('click',function(){ mediaJumpSurah(1); });
 
 $('#seek').addEventListener('input',function(){
   var total=SURAHS[S.surah-1].ayahs;
@@ -859,7 +897,9 @@ function paintDiag(){
     var el=$('#about-diag'); if(!el) return;
     if(!window.WardApp||!window.WardApp.diag){ el.textContent='بدون جسر'; return; }
     var d=JSON.parse(window.WardApp.diag()||'{}');
-    el.textContent='آخر أمر: '+(d.last||'—')+' · '+(d.count||0)+' أمر · سيرفس: '+(d.svc?'شغال':'واقف');
+    var tl='قص الصمت: '+TRIMST.ok+' ✓ / '+TRIMST.fail+' ✗';
+    if(TRIMST.last) tl+=' · آخر: '+(TRIMST.last.start||0)+'-'+(TRIMST.last.end||0)+' من '+(TRIMST.last.dur||0);
+    el.textContent='آخر أمر: '+(d.last||'—')+' · '+(d.count||0)+' أمر · سيرفس: '+(d.svc?'شغال':'واقف')+' · '+tl;
   }catch(e){ try{ $('#about-diag').textContent='—'; }catch(_){} }
 }
 $('#about-close').addEventListener('click',closeSheet);
@@ -951,15 +991,22 @@ window.__wardCmd=function(cmd,value){
 };
 
 /* ==================== media controls ==================== */
+/* ⏮ / ⏭ move between surahs, wrapping 1 <-> 114, keeping the reciter and
+   whether playback was running. Used by the in-app buttons and by the
+   notification / lock-screen controls. */
 function mediaJumpSurah(d){
   try{
-    var n=clamp(S.surah+d,1,114);
-    if(n===S.surah) return;
+    var n=((S.surah-1+d)%114+114)%114+1;
     var wasPlaying=!!(curEl()&&!curEl().paused);
-    S.surah=n; renderSurahText(); go('play');
+    A.forEach(function(e){ try{ e.pause(); }catch(_){} });
+    S.surah=n; S.ayah=1; S.advancing=false;
+    renderSurahText(); go('play');
     loadAyah(n,1,{play:wasPlaying});
     var sk=$('#seek'); if(sk){ sk.max=SURAHS[n-1].ayahs; sk.value=0; sk.style.setProperty('--p','0%'); }
+    var ts=$('#t-surah'); if(ts) ts.innerHTML='الآية '+AR(1)+' / '+AR(SURAHS[n-1].ayahs)+' · <span dir="ltr">0%</span>';
+    renderPlayerHeader(); renderMini(); updateMeta();
     setTimeout(function(){ var el=$('.ay.on'); if(el) scrollToAyah(el); },90);
+    paintTimes();
     nativeMedia(true);
   }catch(e){}
 }
@@ -967,6 +1014,7 @@ setInterval(function(){ try{ if(S.rec&&curEl()&&!curEl().paused) nativeMedia(fal
 
 /* ==================== boot ==================== */
 function init(){
+  trimLoad();
   renderLibrary('');
   setSpeed(S.speed);
   dlPaintPlayer();
