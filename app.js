@@ -224,8 +224,171 @@ function dlInit(){
 
 /* ==================== audio ==================== */
 var A=[$('#a0'),$('#a1')], cur=0;
-function curEl(){ return A[cur]; }
+/* Web Audio engine: one continuous timeline, so ayah boundaries are sample
+   accurate (no element switch, no gap). Falls back to the <audio> pair if
+   anything here fails. */
+var WA={on:false,dead:false,ctx:null,gain:null,sched:[],cur:null,rate:1,_paused:true,_pos:0,pending:0,gen:0,timer:null};
+var BUFS={}, BUFP={};
+function curEl(){ return WA.on ? WA : A[cur]; }
 function othEl(){ return A[1-cur]; }
+function waCtx(){
+  if(!WA.ctx){
+    var C=window.AudioContext||window.webkitAudioContext;
+    WA.ctx=new C(); WA.gain=WA.ctx.createGain(); WA.gain.connect(WA.ctx.destination);
+  }
+  if(WA.ctx.state==='suspended'){ try{ WA.ctx.resume(); }catch(e){} }
+  return WA.ctx;
+}
+function getBuf(rec,s,a){
+  var k=trimKey(rec,s,a);
+  if(BUFS[k]) return Promise.resolve(BUFS[k]);
+  if(BUFP[k]) return BUFP[k];
+  var url;
+  try{ url=srcFor(rec,s,a); }catch(e){ return Promise.reject(e); }
+  BUFP[k]=fetch(url,{cache:'force-cache'})
+    .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.arrayBuffer(); })
+    .then(function(ab){
+      var ctx=waCtx();
+      return new Promise(function(res,rej){
+        var done=false;
+        try{ ctx.decodeAudioData(ab,function(b){done=true;res(b);},function(e){rej(e||new Error('decode'));}); }
+        catch(e){ rej(e); }
+        setTimeout(function(){ if(!done) rej(new Error('decode timeout')); },8000);
+      });
+    })
+    .then(function(buf){
+      var t=computeTrim(buf);
+      var o={buf:buf,start:t.start||0,end:(t.end>0?t.end:buf.duration)};
+      BUFS[k]=o;
+      TRIM[k]={start:o.start,end:o.end,trimmed:!!t.trimmed};
+      TRIMST.ok++; TRIMST.last={s:s,a:a,start:+o.start.toFixed(2),end:+o.end.toFixed(2),dur:+buf.duration.toFixed(2)};
+      if(S.rec){ var tail=Math.max(0,buf.duration-o.end); if(tail>0.05){ (RTAIL[S.rec.id]=RTAIL[S.rec.id]||[]).push(tail); if(RTAIL[S.rec.id].length>24) RTAIL[S.rec.id].shift(); } }
+      trimSave();
+      var ks=Object.keys(BUFS); if(ks.length>8){ delete BUFS[ks[0]]; }
+      return o;
+    })
+    .catch(function(e){ TRIMST.fail++; delete BUFP[k]; throw e; });
+  return BUFP[k];
+}
+function waStopAll(){
+  WA.sched.forEach(function(x){ try{ x.node.stop(); }catch(e){} });
+  WA.sched=[]; WA.cur=null; WA.pending=0;
+}
+function waSegFor(now){
+  for(var i=0;i<WA.sched.length;i++){
+    var x=WA.sched[i];
+    if(now>=x.t0 && now<x.t1) return x;
+  }
+  return null;
+}
+function waSchedule(s,a,when,offset){
+  var gen=WA.gen;
+  return getBuf(S.rec,s,a).then(function(o){
+    if(gen!==WA.gen) return null;
+    var dur=o.end-o.start;
+    var off=Math.max(0,Math.min(offset||0,dur-0.05));
+    var node=WA.ctx.createBufferSource();
+    node.buffer=o.buf; node.playbackRate.value=WA.rate; node.connect(WA.gain);
+    var playDur=Math.max(0.02,dur-off);
+    node.start(when,o.start+off,playDur);
+    var seg={node:node,s:s,a:a,t0:when,t1:when+playDur/WA.rate,start:o.start,end:o.end,off:off};
+    WA.sched.push(seg);
+    return seg;
+  });
+}
+/* shows the ayah in the UI without starting any sound */
+function waLoad(s,a,opt){
+  opt=opt||{};
+  var gen=++WA.gen;
+  waStopAll();
+  S.surah=s; S.ayah=a; S.loaded=true; S.advancing=false;
+  WA._paused=true; WA._pos=opt.seek||0;
+  renderPlayerHeader(); renderMini(); highlight(); updateMeta();
+  return getBuf(S.rec,s,a).then(function(o){
+    if(gen!==WA.gen) return;
+    WA.on=true;
+    WA.cur={node:null,s:s,a:a,t0:0,t1:0,start:o.start,end:o.end,off:WA._pos};
+    if(opt.play) return waResume();
+    setPlaying(false); onTime(WA);
+  }).catch(function(e){
+    WA.dead=true; WA.on=false;
+    try{ console.warn('wa fallback',e); }catch(_){}
+    loadAyahEl(s,a,opt);
+  });
+}
+function waResume(){
+  if(!WA.on) return;
+  waCtx();
+  if(!WA._paused){ try{ WA.ctx.resume(); }catch(e){} return; }
+  var gen=WA.gen, from=WA._pos||0;
+  waStopAll();
+  WA._pos=from;
+  waSchedule(S.surah,S.ayah,waCtx().currentTime+0.06,from).then(function(x){
+    if(!x||gen!==WA.gen) return;
+    WA.cur=x; WA._paused=false; setPlaying(true); waTick();
+  });
+}
+function waPause(){
+  if(!WA.on||WA._paused) return;
+  var seg=WA.cur;
+  WA._pos=seg?Math.max(0,(WA.ctx.currentTime-seg.t0)*WA.rate+seg.off):(WA._pos||0);
+  WA.gen++;
+  waStopAll();
+  WA._paused=true; setPlaying(false);
+}
+function waSeek(sec){
+  if(!WA.on) return;
+  var was=!WA._paused, gen=++WA.gen;
+  waStopAll(); WA._paused=true; WA._pos=Math.max(0,sec||0);
+  if(WA.cur) WA.cur.off=WA._pos;
+  waSchedule(S.surah,S.ayah,waCtx().currentTime+0.05,WA._pos).then(function(x){
+    if(!x||gen!==WA.gen) return;
+    WA.cur=x;
+    if(was){ WA._paused=false; setPlaying(true); } else { onTime(WA); }
+    waTick();
+  });
+}
+Object.defineProperty(WA,'currentTime',{get:function(){
+  try{
+    if(WA._paused||!WA.cur) return WA._pos||0;
+    return Math.max(0,Math.min(WA.cur.end-WA.cur.start,(WA.ctx.currentTime-WA.cur.t0)*WA.rate+WA.cur.off));
+  }catch(e){ return 0; }
+},set:function(v){ waSeek(v); }});
+Object.defineProperty(WA,'duration',{get:function(){ return WA.cur?Math.max(0,WA.cur.end-WA.cur.start):0; }});
+Object.defineProperty(WA,'paused',{get:function(){ return WA._paused; }});
+Object.defineProperty(WA,'playbackRate',{get:function(){ return WA.rate; },set:function(v){ WA.rate=v; }});
+WA.play=function(){ waResume(); };
+WA.pause=function(){ waPause(); };
+WA.addEventListener=function(){};
+function waTick(){
+  if(WA.timer) return;
+  WA.timer=setInterval(function(){
+    try{
+      if(!WA.on||WA._paused) return;
+      var now=WA.ctx.currentTime, seg=waSegFor(now);
+      if(seg && seg!==WA.cur){
+        WA.cur=seg;
+        if(WA.pending<=seg.a) WA.pending=0;
+        if(S.ayah!==seg.a){ S.ayah=seg.a; highlight(); renderPlayerHeader(); renderMini(); updateMeta(); nativeMedia(true); }
+      }
+      var last=WA.sched[WA.sched.length-1];
+      if(seg && last && last===seg){
+        var total=SURAHS[S.surah-1].ayahs;
+        if(last.a<total && WA.pending!==last.a+1 && (last.t1-now)<1.6){
+          WA.pending=last.a+1;
+          waSchedule(S.surah,last.a+1,last.t1,0);
+        }
+      }
+      if(last && now>last.t1+0.03){
+        var tot=SURAHS[S.surah-1].ayahs;
+        if(last.a>=tot){ finishSurah(); }
+        return;
+      }
+      onTime(WA);
+    }catch(e){}
+  },120);
+}
+
 function srcFor(rec,s,a){ return 'https://everyayah.com/data/'+rec.dir+'/'+pad3(s)+pad3(a)+'.mp3'; }
 
 function preloadNext(){
@@ -251,6 +414,10 @@ function playEl(e){
 }
 
 function loadAyah(s,a,opt){
+  if(!WA.dead && (window.AudioContext||window.webkitAudioContext)) return waLoad(s,a,opt||{});
+  return loadAyahEl(s,a,opt||{});
+}
+function loadAyahEl(s,a,opt){
   opt=opt||{};
   var e=curEl(), u=srcResolve(S.rec,s,a), changed=(e.dataset.k!==u);
   S.surah=s; S.ayah=a; S.loaded=true;
@@ -276,6 +443,7 @@ function loadAyah(s,a,opt){
 function nextAyah(){
   var total=SURAHS[S.surah-1].ayahs;
   if(S.ayah>=total){ finishSurah(); return; }
+  if(WA.on){ loadAyah(S.surah,S.ayah+1,{play:!WA._paused}); return; }
   var target=S.ayah+1, o=othEl(), u=srcResolve(S.rec,S.surah,target);
   if(o.dataset.k===u){
     try{ o.pause(); }catch(_){}
@@ -477,7 +645,7 @@ function onTime(e){
   var d=e.duration||0, t=e.currentTime||0;
   if(d>0) noteDur(S.surah,S.ayah,d);
   try{
-    if(S.rec && !S.advancing){
+    if(S.rec && !S.advancing && !WA.on){
       var tk=trimKey(S.rec,S.surah,S.ayah), tt2=TRIM[tk];
       var cut=(tt2 && tt2.end>0) ? tt2.end : 0;
       if(!cut){
@@ -798,6 +966,16 @@ var SPEED_LBL={0.75:'0.75×',1:'1.0×',1.25:'1.25×',1.5:'1.5×'};
 function setSpeed(v){
   S.speed=v; DB.speed=v; save();
   A.forEach(function(e){ e.playbackRate=v; e.defaultPlaybackRate=v; });
+  if(WA.on){
+    var was=!WA.paused, seg=WA.cur;
+    var pos=seg?Math.max(0,(WA.ctx.currentTime-seg.t0)*WA.rate+seg.off):0;
+    WA.rate=v; var gen=++WA.gen;
+    waStopAll(); WA.paused=true;
+    waSchedule(S.surah,S.ayah,waCtx().currentTime+0.05,pos).then(function(x){
+      if(!x||gen!==WA.gen) return;
+      WA.cur=x; if(was){ WA.paused=false; setPlaying(true); } waTick();
+    });
+  }
   $$('#rate-opts .opt').forEach(function(b){ b.classList.toggle('on',parseFloat(b.dataset.v)===v); });
   var lv=$('#p-rate-v'); if(lv) lv.textContent=SPEED_LBL[v]||(v+'×');
   var rb=$('#p-rate'); if(rb) rb.classList.toggle('on',v!==1);
@@ -897,7 +1075,7 @@ function paintDiag(){
     var el=$('#about-diag'); if(!el) return;
     if(!window.WardApp||!window.WardApp.diag){ el.textContent='بدون جسر'; return; }
     var d=JSON.parse(window.WardApp.diag()||'{}');
-    var tl='قص الصمت: '+TRIMST.ok+' ✓ / '+TRIMST.fail+' ✗';
+    var tl=(WA.on?'محرك متواصل':'محرك عناصر')+' · قص الصمت: '+TRIMST.ok+' ✓ / '+TRIMST.fail+' ✗';
     if(TRIMST.last) tl+=' · آخر: '+(TRIMST.last.start||0)+'-'+(TRIMST.last.end||0)+' من '+(TRIMST.last.dur||0);
     el.textContent='آخر أمر: '+(d.last||'—')+' · '+(d.count||0)+' أمر · سيرفس: '+(d.svc?'شغال':'واقف')+' · '+tl;
   }catch(e){ try{ $('#about-diag').textContent='—'; }catch(_){} }
@@ -1011,6 +1189,10 @@ function mediaJumpSurah(d){
   }catch(e){}
 }
 setInterval(function(){ try{ if(S.rec&&curEl()&&!curEl().paused) nativeMedia(false); }catch(e){} },900);
+
+window.__waDebug=function(){
+  try{ return {on:WA.on,dead:WA.dead,rate:WA.rate,paused:WA.paused,t:WA.on?+WA.ctx.currentTime.toFixed(3):0,segs:WA.sched.map(function(x){return {a:x.a,t0:+x.t0.toFixed(3),t1:+x.t1.toFixed(3),off:+x.off.toFixed(2)}})}; }catch(e){ return {err:String(e)}; }
+};
 
 /* ==================== boot ==================== */
 function init(){
