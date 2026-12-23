@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "versionCode": 4,
-  "apk_url": "https://mazenahmad18.github.io/ward/ward-1.1.1-public.apk",
-  "notes": "إصلاح مشكلة الشاشة الفاضية"
+  "version": "1.1.4",
+  "versionCode": 7,
+  "apk_url": "https://mazenahmad18.github.io/ward/ward-1.1.4-public.apk",
+  "notes": "إصلاح بدء التشغيل وفحص التحديث"
 }
