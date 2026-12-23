@@ -235,6 +235,7 @@ function preloadNext(){
     var u=srcResolve(S.rec,S.surah,S.ayah+1);
     if(o.dataset.k!==u){ try{o.pause();}catch(e){} o.src=u; o.dataset.k=u; }
     o.preload='auto';
+    ensureTrim(S.rec,S.surah,S.ayah+1);
   }else if(o.dataset.k){
     try{o.pause();}catch(e){} o.removeAttribute('src'); o.dataset.k=''; try{o.load();}catch(e){}
   }
@@ -261,6 +262,12 @@ function loadAyah(s,a,opt){
   };
   if(changed||e.readyState<1){ e.addEventListener('loadedmetadata',afterMeta,{once:true}); }
   else afterMeta();
+  S.advancing=false;
+  if(S.rec){
+    ensureTrim(S.rec,s,a).then(function(){
+      if(S.surah===s&&S.ayah===a&&curEl()===e) applyTrimStart(e);
+    });
+  }
   if(opt.play) playEl(e);
   preloadNext();
   renderPlayerHeader(); renderMini(); highlight(); updateMeta();
@@ -271,11 +278,16 @@ function nextAyah(){
   if(S.ayah>=total){ finishSurah(); return; }
   var target=S.ayah+1, o=othEl(), u=srcResolve(S.rec,S.surah,target);
   if(o.dataset.k===u){
+    try{ o.pause(); }catch(_){}
     cur=1-cur;
     var e=curEl();
     e.playbackRate=S.speed;
     try{ e.currentTime=0; }catch(_){}
     S.ayah=target;
+    S.advancing=false;
+    ensureTrim(S.rec,S.surah,target).then(function(){
+      if(S.ayah===target) applyTrimStart(curEl());
+    });
     playEl(e);
     preloadNext();
     renderPlayerHeader(); renderMini(); highlight();
@@ -307,6 +319,66 @@ function finishSurah(){
   toast('تمّت سورة '+SURAHS[S.surah-1].name);
   clearPos(S.surah);
   renderMini();
+}
+
+/* ==================== silence trim ==================== */
+/* The everyayah files carry dead air at their edges (0.3-1.7s at the tail on
+   some reciters), which is what you hear as a break between ayahs. We decode
+   each ayah once, keep the first/last audible sample, and play only that. */
+var TRIM={}, TRIMP={}, AC=null;
+function trimKey(rec,s,a){ return rec.id+':'+s+':'+a; }
+function ac(){
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
+  }catch(e){ AC=null; }
+  return AC;
+}
+function computeTrim(buf){
+  try{
+    var ch=buf.getChannelData(0), n=ch.length, sr=buf.sampleRate, th=0.012;
+    var first=-1,last=-1,i;
+    for(i=0;i<n;i++){ if(Math.abs(ch[i])>th){ first=i; break; } }
+    if(first<0) return {start:0,end:buf.duration,trimmed:false};
+    for(i=n-1;i>=0;i--){ if(Math.abs(ch[i])>th){ last=i; break; } }
+    var s0=first/sr, e0=(last+1)/sr;
+    var start = s0>=0.06 ? Math.max(0,s0-0.03) : 0;
+    var end   = (buf.duration-e0)>=0.08 ? Math.min(buf.duration,e0+0.05) : buf.duration;
+    return {start:start,end:end,trimmed:(start>0||end<buf.duration)};
+  }catch(e){ return {start:0,end:0,trimmed:false}; }
+}
+function ensureTrim(rec,s,a){
+  if(!rec) return Promise.resolve(null);
+  var k=trimKey(rec,s,a);
+  if(TRIM[k]) return Promise.resolve(TRIM[k]);
+  if(TRIMP[k]) return TRIMP[k];
+  var url;
+  try{ url=srcFor(rec,s,a); }catch(e){ return Promise.resolve(null); }
+  TRIMP[k]=fetch(url,{cache:'force-cache'})
+    .then(function(r){ return r.arrayBuffer(); })
+    .then(function(ab){
+      var ctx=ac(); if(!ctx) throw new Error('no audio context');
+      return new Promise(function(res,rej){
+        var done=false;
+        try{ ctx.decodeAudioData(ab, function(b){ done=true; res(b); }, function(e){ rej(e||new Error('decode')); }); }
+        catch(e){ rej(e); }
+        setTimeout(function(){ if(!done) rej(new Error('decode timeout')); },6000);
+      });
+    })
+    .then(function(buf){ var t=computeTrim(buf); TRIM[k]=t; return t; })
+    .catch(function(){ var t={start:0,end:0,trimmed:false}; TRIM[k]=t; return t; });
+  return TRIMP[k];
+}
+/* apply the start trim once metadata (and the trim) are ready */
+function applyTrimStart(e){
+  try{
+    if(!S.rec) return;
+    var k=trimKey(S.rec,S.surah,S.ayah), t=TRIM[k];
+    if(!t||!(t.start>0)) return;
+    if((e.currentTime||0)<t.start-0.01 && e.readyState>=1){
+      e.currentTime=Math.min(t.start,(e.duration||t.start));
+    }
+  }catch(_){}
 }
 
 /* ==================== audio events ==================== */
@@ -371,6 +443,17 @@ function paintTimes(){
 function onTime(e){
   var d=e.duration||0, t=e.currentTime||0;
   if(d>0) noteDur(S.surah,S.ayah,d);
+  try{
+    if(S.rec && !S.advancing){
+      var tk=trimKey(S.rec,S.surah,S.ayah), tt2=TRIM[tk];
+      if(tt2 && tt2.end>0 && t>=tt2.end-0.02){
+        S.advancing=true;
+        try{ e.pause(); }catch(_){}
+        nextAyah();
+        return;
+      }
+    }
+  }catch(_){}
   var total=SURAHS[S.surah-1].ayahs;
   var frac=(S.ayah-1)+(d?Math.min(t/d,1):0);
   var pct=Math.round(frac/total*100);
