@@ -818,6 +818,18 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
 
 .rec-head{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(9,16,14,.97) !important}
 
+/* ---------- page boundary notice ---------- */
+.ms-bound{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
+  padding:9px 18px;border-radius:14px;z-index:26;
+  background:#101B17;border:1px solid rgba(217,182,121,.45);
+  color:var(--gold);font-size:15px;font-weight:600;white-space:nowrap;
+  box-shadow:0 10px 26px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;
+  transition:opacity .26s ease,transform .26s ease;
+}
+.ms-bound.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
 </style>
 </head>
 <body>
@@ -942,6 +954,7 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
       <button class="icon-btn" id="ms-ixbtn" aria-label="الفهرس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
       <button class="icon-btn" id="ms-setbtn" aria-label="إعدادات المصحف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
     </div>
+    <div class="ms-bound" id="ms-bound" aria-live="polite"></div>
     <button class="ms-testchip" id="ms-testchip" hidden>وضع الاختبار شغّال · اضغط لإظهار النص</button>
     <div class="scroll" id="ms-scroll">
       <div id="ms-body">
