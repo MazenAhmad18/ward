@@ -737,6 +737,54 @@ body.fs-lg .zk-t{font-size:1.48rem}
   .ms-page{min-height:56vh}
 }
 
+/* ---------- mushaf settings + reading modes ---------- */
+#ms-page{font-size:calc(1.34rem * var(--ms-scale,1))}
+body.fs-sm #ms-page{font-size:calc(1.18rem * var(--ms-scale,1))}
+body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
+#ms-page.th-sepia{background:linear-gradient(180deg,#f7edda,#efdfc2);border-color:rgba(120,90,40,.35);color:#2b2417}
+#ms-page.th-sepia .ms-ay{color:#2b2417}
+#ms-page.th-sepia .ms-sura{background:rgba(140,100,40,.14);border-color:rgba(140,100,40,.35);color:#6b4a15}
+#ms-page.th-sepia .basmala{color:#6b4a15}
+#ms-page.th-sepia .ms-num i{background:rgba(140,100,40,.16);color:#6b4a15}
+#ms-page.th-light{background:linear-gradient(180deg,#fdfcf8,#f4f1e8);border-color:rgba(0,0,0,.12);color:#1d1d1b}
+#ms-page.th-light .ms-ay{color:#1d1d1b}
+#ms-page.th-light .ms-sura{background:rgba(20,60,45,.08);border-color:rgba(20,60,45,.25);color:#14513c}
+#ms-page.th-light .basmala{color:#14513c}
+#ms-page.th-light .ms-num i{background:rgba(20,60,45,.1);color:#14513c}
+#ms-page.test.th-sepia .ms-ay,#ms-page.test.th-light .ms-ay{color:transparent}
+.ms-testchip[hidden]{display:none}
+.ms-testchip{
+  display:block;margin:0 14px 8px;padding:7px 12px;border-radius:12px;width:calc(100% - 28px);
+  background:rgba(217,182,121,.14);border:1px solid rgba(217,182,121,.4);color:var(--gold);
+  font:inherit;font-size:.82rem;text-align:center;cursor:pointer;
+}
+.ms-set{padding:6px 4px 10px}
+.ms-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 8px;border-bottom:1px solid var(--line)}
+.ms-lbl{font-size:.95rem;color:var(--ink)}
+.ms-seg{display:flex;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:3px}
+.ms-seg button{
+  border:0;background:transparent;color:var(--muted);font:inherit;font-size:.85rem;
+  padding:6px 12px;border-radius:9px;cursor:pointer;
+}
+.ms-seg button.on{background:rgba(65,176,138,.22);color:var(--ink)}
+.ms-wide{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);
+  font:inherit;font-size:.85rem;padding:8px 12px;border-radius:11px;cursor:pointer;
+}
+.ms-hint{font-size:.78rem;color:var(--muted);line-height:1.7;padding:10px 10px 0}
+
+/* ---------- qibla states ---------- */
+.qb-dial.weak .ring{border-style:dashed;border-color:rgba(217,182,121,.45)}
+.qb-dial.off .qb-needle{opacity:.28}
+.qb-dial.off .ring{border-style:dashed;border-color:rgba(255,255,255,.18)}
+
+#ms-sheet{position:absolute;inset:0;z-index:46;display:none}
+#ms-sheet.open{display:block}
+#ms-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#ms-sheet .sheet{padding:10px 0 calc(var(--sab) + 14px)}
+#ms-sheet.open .sheet{transform:none}
+#ms-sheet .sheet-h{padding:14px 18px 10px;font-size:15px;font-weight:600;text-align:center}
+
 </style>
 </head>
 <body>
@@ -859,7 +907,9 @@ body.fs-lg .zk-t{font-size:1.48rem}
       <div class="g-spacer"></div>
       <button class="icon-btn" id="ms-bm" aria-label="علامة الوقوف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4.2L6 21z"/></svg></button>
       <button class="icon-btn" id="ms-ixbtn" aria-label="الفهرس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <button class="icon-btn" id="ms-setbtn" aria-label="إعدادات المصحف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
     </div>
+    <button class="ms-testchip" id="ms-testchip" hidden>وضع الاختبار شغّال · اضغط لإظهار النص</button>
     <div class="scroll" id="ms-scroll">
       <div id="ms-body">
         <div class="ms-page" id="ms-page"></div>
@@ -959,6 +1009,15 @@ body.fs-lg .zk-t{font-size:1.48rem}
     </div>
     <div class="scroll" id="set-scroll"></div>
   </section>
+
+  <!-- ============ mushaf settings sheet ============ -->
+  <div id="ms-sheet">
+    <div class="veil" id="ms-veil"></div>
+    <div class="sheet">
+      <div class="sheet-h">إعدادات المصحف</div>
+      <div class="scroll ms-set" id="ms-setbody" style="max-height:56vh"></div>
+    </div>
+  </div>
 
   <!-- ============ city picker sheet ============ -->
   <div id="city-sheet">

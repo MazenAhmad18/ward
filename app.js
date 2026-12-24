@@ -1394,6 +1394,223 @@ var SURAH_TASHKEEL = {
 113: "سُورَةُ الفَلَقِ",
 114: "سُورَةُ النَّاسِ"
 };
+/* WMM2020 magnetic model: declination from lat/lon, offline.
+   Coefficients from NOAA NCEI WMM2020COF (WMM.COF), algorithm after NOAA geomag.c. */
+(function () {
+  var C = [
+[1,0,-29404.5,0.0,6.7,0.0],
+[1,1,-1450.7,4652.9,7.7,-25.1],
+[2,0,-2500.0,0.0,-11.5,0.0],
+[2,1,2982.0,-2991.6,-7.1,-30.2],
+[2,2,1676.8,-734.8,-2.2,-23.9],
+[3,0,1363.9,0.0,2.8,0.0],
+[3,1,-2381.0,-82.2,-6.2,5.7],
+[3,2,1236.2,241.8,3.4,-1.0],
+[3,3,525.7,-542.9,-12.2,1.1],
+[4,0,903.1,0.0,-1.1,0.0],
+[4,1,809.4,282.0,-1.6,0.2],
+[4,2,86.2,-158.4,-6.0,6.9],
+[4,3,-309.4,199.8,5.4,3.7],
+[4,4,47.9,-350.1,-5.5,-5.6],
+[5,0,-234.4,0.0,-0.3,0.0],
+[5,1,363.1,47.7,0.6,0.1],
+[5,2,187.8,208.4,-0.7,2.5],
+[5,3,-140.7,-121.3,0.1,-0.9],
+[5,4,-151.2,32.2,1.2,3.0],
+[5,5,13.7,99.1,1.0,0.5],
+[6,0,65.9,0.0,-0.6,0.0],
+[6,1,65.6,-19.1,-0.4,0.1],
+[6,2,73.0,25.0,0.5,-1.8],
+[6,3,-121.5,52.7,1.4,-1.4],
+[6,4,-36.2,-64.4,-1.4,0.9],
+[6,5,13.5,9.0,-0.0,0.1],
+[6,6,-64.7,68.1,0.8,1.0],
+[7,0,80.6,0.0,-0.1,0.0],
+[7,1,-76.8,-51.4,-0.3,0.5],
+[7,2,-8.3,-16.8,-0.1,0.6],
+[7,3,56.5,2.3,0.7,-0.7],
+[7,4,15.8,23.5,0.2,-0.2],
+[7,5,6.4,-2.2,-0.5,-1.2],
+[7,6,-7.2,-27.2,-0.8,0.2],
+[7,7,9.8,-1.9,1.0,0.3],
+[8,0,23.6,0.0,-0.1,0.0],
+[8,1,9.8,8.4,0.1,-0.3],
+[8,2,-17.5,-15.3,-0.1,0.7],
+[8,3,-0.4,12.8,0.5,-0.2],
+[8,4,-21.1,-11.8,-0.1,0.5],
+[8,5,15.3,14.9,0.4,-0.3],
+[8,6,13.7,3.6,0.5,-0.5],
+[8,7,-16.5,-6.9,0.0,0.4],
+[8,8,-0.3,2.8,0.4,0.1],
+[9,0,5.0,0.0,-0.1,0.0],
+[9,1,8.2,-23.3,-0.2,-0.3],
+[9,2,2.9,11.1,-0.0,0.2],
+[9,3,-1.4,9.8,0.4,-0.4],
+[9,4,-1.1,-5.1,-0.3,0.4],
+[9,5,-13.3,-6.2,-0.0,0.1],
+[9,6,1.1,7.8,0.3,-0.0],
+[9,7,8.9,0.4,-0.0,-0.2],
+[9,8,-9.3,-1.5,-0.0,0.5],
+[9,9,-11.9,9.7,-0.4,0.2],
+[10,0,-1.9,0.0,0.0,0.0],
+[10,1,-6.2,3.4,-0.0,-0.0],
+[10,2,-0.1,-0.2,-0.0,0.1],
+[10,3,1.7,3.5,0.2,-0.3],
+[10,4,-0.9,4.8,-0.1,0.1],
+[10,5,0.6,-8.6,-0.2,-0.2],
+[10,6,-0.9,-0.1,-0.0,0.1],
+[10,7,1.9,-4.2,-0.1,-0.0],
+[10,8,1.4,-3.4,-0.2,-0.1],
+[10,9,-2.4,-0.1,-0.1,0.2],
+[10,10,-3.9,-8.8,-0.0,-0.0],
+[11,0,3.0,0.0,-0.0,0.0],
+[11,1,-1.4,-0.0,-0.1,-0.0],
+[11,2,-2.5,2.6,-0.0,0.1],
+[11,3,2.4,-0.5,0.0,0.0],
+[11,4,-0.9,-0.4,-0.0,0.2],
+[11,5,0.3,0.6,-0.1,-0.0],
+[11,6,-0.7,-0.2,0.0,0.0],
+[11,7,-0.1,-1.7,-0.0,0.1],
+[11,8,1.4,-1.6,-0.1,-0.0],
+[11,9,-0.6,-3.0,-0.1,-0.1],
+[11,10,0.2,-2.0,-0.1,0.0],
+[11,11,3.1,-2.6,-0.1,-0.0],
+[12,0,-2.0,0.0,0.0,0.0],
+[12,1,-0.1,-1.2,-0.0,-0.0],
+[12,2,0.5,0.5,-0.0,0.0],
+[12,3,1.3,1.3,0.0,-0.1],
+[12,4,-1.2,-1.8,-0.0,0.1],
+[12,5,0.7,0.1,-0.0,-0.0],
+[12,6,0.3,0.7,0.0,0.0],
+[12,7,0.5,-0.1,-0.0,-0.0],
+[12,8,-0.2,0.6,0.0,0.1],
+[12,9,-0.5,0.2,-0.0,-0.0],
+[12,10,0.1,-0.9,-0.0,-0.0],
+[12,11,-1.1,-0.0,-0.0,0.0],
+[12,12,-0.3,0.5,-0.1,-0.1]
+  ];
+  var MAX = 12, A = 6378.137, B = 6356.7523142, RE = 6371.2;
+  var A2 = A * A, B2 = B * B, C2 = A2 - B2, A4 = A2 * A2, B4 = B2 * B2, C4 = A4 - B4;
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  var c = [], cd = [], k = [], fn = [], fm = [], snorm = [];
+  var i, j, n, m;
+  for (n = 0; n <= MAX; n++) {
+    c[n] = []; cd[n] = []; k[n] = []; snorm[n] = [];
+    for (m = 0; m <= MAX; m++) { c[n][m] = 0; cd[n][m] = 0; k[n][m] = 0; snorm[n][m] = 0; }
+  }
+  for (i = 0; i < C.length; i++) {
+    n = C[i][0]; m = C[i][1];
+    c[m][n] = C[i][2];
+    if (m !== 0) c[n][m - 1] = C[i][3];
+    cd[m][n] = C[i][4];
+    if (m !== 0) cd[n][m - 1] = C[i][5];
+  }
+  snorm[0][0] = 1;
+  for (n = 1; n <= MAX; n++) {
+    snorm[0][n] = snorm[0][n - 1] * (2 * n - 1) / n;
+    j = 2;
+    for (m = 0; m <= n; m++) {
+      k[m][n] = (((n - 1) * (n - 1)) - (m * m)) / ((2 * n - 1) * (2 * n - 3));
+      if (m > 0) {
+        var flnmj = ((n - m + 1) * j) / (n + m);
+        snorm[m][n] = snorm[m - 1][n] * Math.sqrt(flnmj);
+        j = 1;
+        c[n][m - 1] = snorm[m][n] * c[n][m - 1];
+        cd[n][m - 1] = snorm[m][n] * cd[n][m - 1];
+      }
+      c[m][n] = snorm[m][n] * c[m][n];
+      cd[m][n] = snorm[m][n] * cd[m][n];
+    }
+    fn[n] = n + 1;
+    fm[n] = n;
+  }
+  fn[0] = 1; fm[0] = 0;
+
+  function declination(lat, lon, altKm, year) {
+    if (typeof year !== 'number' || !isFinite(year)) year = 2026;
+    if (typeof altKm !== 'number' || !isFinite(altKm)) altKm = 0;
+    var dt = year - 2020.0;
+    var rlat = lat * D2R, rlon = lon * D2R;
+    var srlat = Math.sin(rlat), crlat = Math.cos(rlat);
+    var srlon = Math.sin(rlon), crlon = Math.cos(rlon);
+    var srlat2 = srlat * srlat, crlat2 = crlat * crlat;
+
+    var q = Math.sqrt(A2 - C2 * srlat2);
+    var q1 = altKm * q;
+    var q2 = ((q1 + A2) / (q1 + B2));
+    q2 = q2 * q2;
+    var ct = srlat / Math.sqrt(q2 * crlat2 + srlat2);
+    var st = Math.sqrt(1 - ct * ct);
+    var r2 = altKm * altKm + 2 * q1 + (A4 - C4 * srlat2) / (q * q);
+    var r = Math.sqrt(r2);
+    var d = Math.sqrt(A2 * crlat2 + B2 * srlat2);
+    var ca = (altKm + d) / r;
+    var sa = C2 * crlat * srlat / (r * d);
+
+    var sp = [], cp = [];
+    sp[0] = 0; cp[0] = 1; sp[1] = srlon; cp[1] = crlon;
+    for (m = 2; m <= MAX; m++) {
+      sp[m] = sp[1] * cp[m - 1] + cp[1] * sp[m - 1];
+      cp[m] = cp[1] * cp[m - 1] - sp[1] * sp[m - 1];
+    }
+
+    var p = [], dp = [], pp = [], tc = [];
+    for (n = 0; n <= MAX; n++) {
+      p[n] = []; dp[n] = []; tc[n] = []; pp[n] = 0;
+      for (m = 0; m <= MAX; m++) { p[n][m] = 0; dp[n][m] = 0; tc[n][m] = 0; }
+    }
+    p[0][0] = 1; pp[0] = 1;
+    var aor = RE / r, ar = aor * aor;
+    var br = 0, bt = 0, bp = 0, bpp = 0, parp;
+
+    for (n = 1; n <= MAX; n++) {
+      ar = ar * aor;
+      for (m = 0; m <= n; m++) {
+        if (n === m) {
+          p[m][n] = st * p[m - 1][n - 1];
+          dp[m][n] = st * dp[m - 1][n - 1] + ct * p[m - 1][n - 1];
+        }
+        if (n === 1 && m === 0) {
+          p[m][n] = ct * p[m][n - 1];
+          dp[m][n] = ct * dp[m][n - 1] - st * p[m][n - 1];
+        }
+        if (n > 1 && n !== m) {
+          if (m > n - 2) { p[m][n - 2] = 0; dp[m][n - 2] = 0; }
+          p[m][n] = ct * p[m][n - 1] - k[m][n] * p[m][n - 2];
+          dp[m][n] = ct * dp[m][n - 1] - st * p[m][n - 1] - k[m][n] * dp[m][n - 2];
+        }
+        tc[m][n] = c[m][n] + dt * cd[m][n];
+        if (m !== 0) tc[n][m - 1] = c[n][m - 1] + dt * cd[n][m - 1];
+        var par = ar * p[m][n];
+        var temp1, temp2;
+        if (m === 0) {
+          temp1 = tc[m][n] * cp[m];
+          temp2 = tc[m][n] * sp[m];
+        } else {
+          temp1 = tc[m][n] * cp[m] + tc[n][m - 1] * sp[m];
+          temp2 = tc[m][n] * sp[m] - tc[n][m - 1] * cp[m];
+        }
+        bt = bt - ar * temp1 * dp[m][n];
+        bp = bp + fm[m] * temp2 * par;
+        br = br + fn[n] * temp1 * par;
+        if (st === 0 && m === 1) {
+          if (n === 1) pp[n] = pp[n - 1];
+          else pp[n] = ct * pp[n - 1] - k[m][n] * pp[n - 2];
+          parp = ar * pp[n];
+          bpp = bpp + fm[m] * temp2 * parp;
+        }
+      }
+    }
+    if (st === 0) bp = bpp; else bp = bp / st;
+    var bx = -bt * ca - br * sa;
+    var by = bp;
+    var bz = bt * sa - br * ca;
+    return Math.atan2(by, bx) * R2D;
+  }
+
+  if (typeof window !== 'undefined') window.__wardDecl = declination;
+  if (typeof module !== 'undefined' && module.exports) module.exports = declination;
+})();
 /* ================= وَرْد 3.0 — core: state, nav, adhkar, tasbih ================= */
 (function () {
   'use strict';
@@ -1968,6 +2185,7 @@ function render(p, dir) {
       var sn = SURAHS[st[0] - 1];
       sub.textContent = (sn ? sn.name : '') + ' · صفحة ' + ar(p) + ' من ٦٠٤';
     }
+    applyMS();
     var prev = q('#ms-prev'), next = q('#ms-next');
     if (prev) prev.disabled = p <= 1;
     if (next) next.disabled = p >= N;
@@ -2024,8 +2242,7 @@ function render(p, dir) {
     });
     btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>', 'وضع الاختبار', function () {
       var p = q('#ms-page');
-      p.classList.toggle('test');
-      W.toast(p.classList.contains('test') ? 'وضع الاختبار: دوس على أي آية تظهر' : 'رجعت القراءة');
+      setTest(!MS.test);
       hideBar();
     });
     btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>', 'مشاركة كصورة', function () {
@@ -2201,6 +2418,108 @@ function render(p, dir) {
     if (ixEl && !ixEl.hidden) { closeIndex(curPage); return; }
     paintIndex();
   });
+
+  /* ================= mushaf settings (font / theme / text) ================= */
+  var MS = { font: 100, theme: 'dark', test: false };
+
+  function loadMS() {
+    try {
+      var st = (ST && ST.set) || {};
+      if (st.msFont) MS.font = +st.msFont;
+      if (st.msTheme) MS.theme = st.msTheme;
+      MS.test = !!st.msTest;
+    } catch (e) {}
+  }
+  function saveMS() {
+    try {
+      ST.set = ST.set || {};
+      ST.set.msFont = MS.font;
+      ST.set.msTheme = MS.theme;
+      ST.set.msTest = MS.test;
+      if (W.saveST) W.saveST();
+    } catch (e) {}
+  }
+  function applyMS() {
+    var p = q('#ms-page');
+    if (p) {
+      p.style.setProperty('--ms-scale', (MS.font / 100).toFixed(2));
+      p.classList.toggle('th-sepia', MS.theme === 'sepia');
+      p.classList.toggle('th-light', MS.theme === 'light');
+      p.classList.toggle('test', !!MS.test);
+    }
+    var chip = q('#ms-testchip');
+    if (chip) chip.hidden = !MS.test;
+  }
+  function setTest(on) {
+    MS.test = !!on;
+    saveMS();
+    applyMS();
+    paintMsSheet();
+    W.toast(MS.test ? 'وضع الاختبار: دوس على أي آية تظهرها' : 'النص رجع ظاهر');
+  }
+  W.msTest = setTest;
+
+  function seg(k, cur, opts) {
+    var h = '<div class="ms-seg" data-k="' + k + '">';
+    for (var i = 0; i < opts.length; i++) {
+      h += '<button data-v="' + opts[i][0] + '"' + (String(cur) === String(opts[i][0]) ? ' class="on"' : '') + '>' + opts[i][1] + '</button>';
+    }
+    return h + '</div>';
+  }
+
+  function paintMsSheet() {
+    var b = q('#ms-setbody');
+    if (!b) return;
+    b.innerHTML =
+      '<div class="ms-row"><span class="ms-lbl">حجم الخط</span>' +
+        seg('font', MS.font, [[90, 'صغير'], [100, 'متوسط'], [115, 'كبير']]) + '</div>' +
+      '<div class="ms-row"><span class="ms-lbl">نمط الصفحة</span>' +
+        seg('theme', MS.theme, [['dark', 'داكن'], ['sepia', 'سيبيا'], ['light', 'فاتح']]) + '</div>' +
+      '<div class="ms-row"><span class="ms-lbl">النص</span>' +
+        '<button class="ms-wide" id="ms-sw-text">' +
+        (MS.test ? 'النص مخفي · اضغط لإظهاره' : 'النص ظاهر · اضغط لإخفائه') + '</button></div>' +
+      '<div class="ms-hint">وضع الاختبار بيخفي الآيات لحد ما تدوس على أي آية فتظهر لوحدها. ' +
+      'الزرار اللي فوق بيرجّع النص كله في أي وقت، وكذلك الشريط اللي فوق صفحة المصحف.</div>';
+  }
+
+  function openMsSheet() {
+    var sh = q('#ms-sheet');
+    if (!sh) return;
+    paintMsSheet();
+    sh.classList.add('open');
+  }
+  function closeMsSheet() {
+    var sh = q('#ms-sheet');
+    if (sh) sh.classList.remove('open');
+  }
+
+  var msSetBtn = q('#ms-setbtn');
+  if (msSetBtn) msSetBtn.addEventListener('click', openMsSheet);
+  var msVeil = q('#ms-veil');
+  if (msVeil) msVeil.addEventListener('click', closeMsSheet);
+  var msChip = q('#ms-testchip');
+  if (msChip) msChip.addEventListener('click', function () { setTest(false); });
+
+  var msBody = q('#ms-setbody');
+  if (msBody) msBody.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== msBody && t.tagName !== 'BUTTON') t = t.parentNode;
+    if (!t || t === msBody) return;
+    var wrap = t.parentNode;
+    if (wrap && wrap.dataset && wrap.dataset.k) {
+      var k = wrap.dataset.k, v = t.dataset.v;
+      if (k === 'font') MS.font = +v;
+      else if (k === 'theme') MS.theme = v;
+      saveMS();
+      applyMS();
+      paintMsSheet();
+      return;
+    }
+    if (t.id === 'ms-sw-text') setTest(!MS.test);
+  });
+
+  loadMS();
+  applyMS();
 
   W.mushafPaint = function () {
     if (ixEl && !ixEl.hidden) return;
@@ -2413,36 +2732,149 @@ function render(p, dir) {
   }
   W.qiblaBearing = qiblaBearing;
 
-  var heading = null;
+  /* ---- magnetic declination (WMM2020, offline) ---- */
+  var declCache = { key: '', val: 0 };
+  function declination(lat, lo) {
+    var key = lat.toFixed(2) + ',' + lo.toFixed(2);
+    if (declCache.key === key) return declCache.val;
+    var v = 0;
+    try {
+      if (typeof window.__wardDecl === 'function') {
+        var d = new Date();
+        var y = d.getUTCFullYear() + (d.getUTCMonth() + 0.5) / 12;
+        var got = window.__wardDecl(lat, lo, 0, y);
+        if (typeof got === 'number' && isFinite(got)) v = got;
+      }
+    } catch (e) { v = 0; }
+    declCache = { key: key, val: v };
+    return v;
+  }
+
+  /* ---- heading pipeline: raw sensor -> smoothed screen heading ---- */
+  function wrap180(d) {
+    d = ((d + 180) % 360 + 360) % 360 - 180;
+    return d;
+  }
+
+  var hSm = null, hAcc = 0, hKind = '', hSeen = false, paintQueued = false, hLast = 0;
+
+  function feedHeading(deg, acc, kind) {
+    hSeen = true;
+    if (kind === 'none' || deg === null || typeof deg !== 'number' || !isFinite(deg)) {
+      hKind = 'none';
+      hSm = null;
+      paintQibla();
+      return;
+    }
+    hKind = kind || 'rot';
+    if (typeof acc === 'number') hAcc = acc;
+    var d = ((deg % 360) + 360) % 360;
+    if (hSm === null) hSm = d;
+    else {
+      var step = wrap180(d - hSm);
+      var a = hAcc >= 2 ? 0.2 : 0.12;
+      hSm = ((hSm + a * step) % 360 + 360) % 360;
+    }
+    hLast = Date.now();
+    if (!paintQueued) {
+      paintQueued = true;
+      var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+      raf(function () { paintQueued = false; paintQibla(); });
+    }
+  }
+  window.__wardHeading = feedHeading;
+
+  /* web / Windows fallback through the browser's orientation event */
   function onOrient(e) {
+    if (hKind === 'rot' || hKind === 'am') return;
     var h = null;
-    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-    else if (e.alpha != null) h = 360 - e.alpha;
-    if (h == null || isNaN(h)) return;
-    heading = h;
-    paintQibla();
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;
+    } else if (e.alpha !== null && e.alpha !== undefined && !isNaN(e.alpha)) {
+      var so = 0;
+      try {
+        if (screen.orientation && typeof screen.orientation.angle === 'number') so = screen.orientation.angle;
+        else if (typeof window.orientation === 'number') so = window.orientation;
+      } catch (er) {}
+      h = (360 - e.alpha + so + 360) % 360;
+    }
+    if (h === null || isNaN(h)) return;
+    feedHeading(h, 2, 'web');
   }
   if (window.DeviceOrientationEvent && window.addEventListener) {
     window.addEventListener('deviceorientationabsolute', onOrient, true);
     window.addEventListener('deviceorientation', onOrient, true);
   }
 
+  /* ---- start / stop the native sensor only while the times screen is open ---- */
+  var compassOn = false, compassTimer = null;
+  function hasBridge() {
+    return !!(window.WardApp && window.WardApp.compassStart);
+  }
+  function syncCompass() {
+    var t = q('#scr-times');
+    var want = !!(t && !t.hidden) && !document.hidden;
+    if (want && !compassOn) {
+      compassOn = true;
+      hSeen = false;
+      if (hasBridge()) {
+        try { window.WardApp.compassStart(); } catch (e) {}
+      }
+      if (compassTimer) clearTimeout(compassTimer);
+      compassTimer = setTimeout(function () {
+        if (!hSeen) feedHeading(null, 0, 'none');
+      }, 2500);
+    } else if (!want && compassOn) {
+      compassOn = false;
+      if (compassTimer) { clearTimeout(compassTimer); compassTimer = null; }
+      if (hasBridge()) { try { window.WardApp.compassStop(); } catch (e) {} }
+    }
+  }
+  var _show = W.show;
+  if (_show) W.show = function (id) { _show(id); setTimeout(syncCompass, 40); };
+  var _setTab = W.setTab;
+  if (_setTab) W.setTab = function (n, push) { _setTab(n, push); setTimeout(syncCompass, 40); };
+  document.addEventListener('visibilitychange', function () { setTimeout(syncCompass, 40); });
+  /* the tab handlers live in another closure, so also poll the screen state */
+  setInterval(syncCompass, 1200);
+
   function paintQibla() {
     var p = place();
     var b = qiblaBearing(p.la, p.lo);
-    var deg = q('#qb-deg'), needle = q('#qb-needle'), note = q('#qb-note');
-    if (deg) deg.textContent = 'القبلة على ' + ar(Math.round(b)) + '° من الشمال';
+    var dec = declination(p.la, p.lo);
+    var deg = q('#qb-deg'), needle = q('#qb-needle'), note = q('#qb-note'), dial = q('.qb-dial');
+    var have = hSm !== null && hKind !== 'none';
+    var weak = have && hAcc <= 1;
+    var stale = have && hLast && (Date.now() - hLast > 6000);
+    if (deg) {
+      deg.textContent = have
+        ? 'القبلة على ' + ar(Math.round(b)) + '° · اتجاهك ' + ar(Math.round(hSm)) + '°'
+        : 'القبلة على ' + ar(Math.round(b)) + '° من الشمال';
+    }
+    if (dial) {
+      dial.classList.toggle('weak', !!weak);
+      dial.classList.toggle('off', !have);
+    }
     if (needle) {
-      var rot = b;
-      if (heading != null) rot = b - heading;
+      var rot = have ? b - (hSm + dec) : b;
       needle.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
     }
     if (note) {
-      note.textContent = heading == null
-        ? 'البوصلة مش متاحة — استخدم الزاوية بالأرقام: قف باتجاه الشمال ثم اتجه ' + ar(Math.round(b)) + '° ناحية اليمين.'
-        : 'لف الموبايل لحد ما السهم يشاور لفوق.';
+      if (hKind === 'none') {
+        note.textContent = 'البوصلة مش متاحة على الجهاز ده. قف باتجاه الشمال واتجه ' +
+          ar(Math.round(b)) + '° ناحية اليمين.';
+      } else if (!have) {
+        note.textContent = 'بنجهّز حسّاس البوصلة…';
+      } else if (weak) {
+        note.textContent = 'حرّك الموبايل على شكل رقم ٨ لمعايرة البوصلة.';
+      } else if (stale) {
+        note.textContent = 'القراءة واقفة — حرّك الموبايل من جديد.';
+      } else {
+        note.textContent = 'لف الموبايل لحد ما السهم يشاور لفوق.';
+      }
     }
   }
+  W.paintQibla = paintQibla;
 
   /* ================= paint times ================= */
   var tickT = null;
