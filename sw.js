@@ -3,7 +3,7 @@
    browser can answer 304) so a deploy is picked up immediately.
    icons: cache-first (they never change).
    Every older cache is deleted on activate. */
-const CACHE = 'ward-v3.0.1';
+const CACHE = 'ward-v3.0.2';
 const ASSETS = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 const ICON = /\/icon-(180|192|512)\.png$/;
 

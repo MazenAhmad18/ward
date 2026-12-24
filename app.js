@@ -1069,7 +1069,7 @@ $('#p-text').addEventListener('click',function(ev){
 });
 $('#p-text').addEventListener('scroll',function(){
   if(!progScroll) userScrollAt=Date.now();
-});
+},{passive:true});
 
 $('#p-timer').addEventListener('click',function(){ openSheet('sheet'); updateSleep(); });
 $('#veil').addEventListener('click',closeSheet);
@@ -2074,8 +2074,10 @@ var SURAH_TASHKEEL = {
 
   W.adhkarPaint = function () {
     var tbOn = q('#tb-wrap') && !q('#tb-wrap').hidden;
-    if (tbOn) paintTasbih();
-    else { paintCats(); if (adCat) openCat(adCat); }
+    if (tbOn) { if (!q('#tb-arc')) paintTasbih(); return; }
+    var cats = q('#ad-cats');
+    if (!cats || !cats.childElementCount) paintCats();
+    if (adCat && q('#ad-detail') && !q('#ad-detail').childElementCount) openCat(adCat);
   };
 
   /* boot: paint lists once the DOM is ready */
@@ -2890,18 +2892,25 @@ function render(p, dir) {
     if (nT) nT.textContent = (nx.day ? 'بكرة · ' : '') + hhmmAP(nx.at);
     var list = q('#tm-list');
     if (list) {
-      list.innerHTML = '';
-      PRAYERS.forEach(function (pr) {
-        var row = mk('div', 'tm-row' + (pr.k === nx.k ? ' on' : ''));
-        row.innerHTML = '<span class="n">' + pr.n + '</span><span class="h">' + hhmmAP(t[pr.k]) + '</span>';
-        list.appendChild(row);
+      var rows = list.children;
+      if (rows.length !== PRAYERS.length) {
+        list.innerHTML = '';
+        PRAYERS.forEach(function (pr) {
+          var row = mk('div', 'tm-row');
+          row.innerHTML = '<span class="n">' + pr.n + '</span><span class="h"></span>';
+          list.appendChild(row);
+        });
+        rows = list.children;
+      }
+      PRAYERS.forEach(function (pr, i) {
+        var row = rows[i];
+        var on = pr.k === nx.k;
+        if (row.classList.contains('on') !== on) row.classList.toggle('on', on);
+        var h = row.lastChild;
+        var v = hhmmAP(t[pr.k]);
+        if (h && h.textContent !== v) h.textContent = v;
       });
     }
-    try {
-      var rawF = timesFor(new Date()).fajr;
-      console.log('[ward] fajr raw=' + rawF.toFixed(4) + ' -> ' + hhmm(rawF) +
-                  ' | next=' + nx.k + ' raw=' + nx.at.toFixed(4) + ' -> ' + hhmm(nx.at));
-    } catch (e) {}
     var hj = q('#tm-hijri');
     if (hj) hj.textContent = hijriText(new Date());
     var pl = q('#tm-place');
