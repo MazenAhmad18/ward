@@ -923,6 +923,52 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
   background:rgba(65,176,138,.16);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;
 }
 
+/* ---------- ayah bar: two rows + reciter chip ---------- */
+.ay-bar{flex-direction:column;align-items:stretch;gap:6px}
+.ay-r{display:flex;align-items:center;gap:6px;width:100%}
+.ay-b.ay-q{flex:2.1;gap:6px;padding:0 8px;color:var(--gold)}
+.ay-b.ay-q svg{width:16px;height:16px;flex:none}
+.ay-qn{font-size:12.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q-audio{display:none}
+
+/* ---------- reciter picker sheet ---------- */
+#qr-sheet{position:absolute;inset:0;z-index:50;display:none}
+#qr-sheet.open{display:block}
+#qr-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#qr-sheet .sheet{padding:10px 0 calc(var(--sab) + 14px)}
+#qr-sheet.open .sheet{transform:none}
+#qr-sheet .sheet-h{padding:14px 18px 10px;font-size:15px;font-weight:600;text-align:center;border-bottom:1px solid var(--line)}
+.qr-note{margin:0 16px 8px;font-size:11.5px;line-height:1.8;color:var(--muted)}
+.qr-row{
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 16px;
+  background:none;border:0;color:var(--ink);font:inherit;text-align:right;cursor:pointer;
+}
+.qr-row:active{background:rgba(217,182,121,.10)}
+.qr-av{
+  width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;
+  background:rgba(65,176,138,.18);display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--gold);
+}
+.qr-av img{width:100%;height:100%;object-fit:cover;display:block}
+.qr-t{flex:1;min-width:0}
+.qr-nm{font-size:13.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr-tag{font-size:11px;color:var(--muted)}
+.qr-ck{opacity:0;color:var(--gold);font-size:14px;flex:none}
+.qr-row.on .qr-ck{opacity:1}
+.qr-row.on .qr-nm{color:var(--gold);font-weight:600}
+
+/* ---------- reciter chip inside the ayah sheet ---------- */
+.tf-qbar{display:flex;gap:8px;padding:9px 14px 0;flex:none}
+.tf-qbar button{
+  height:34px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+#tf-qari{flex:2;color:var(--gold);padding:0 10px;min-width:0}
+#tf-qari svg{width:15px;height:15px;flex:none}
+#tf-qari span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tf-play{flex:1}
+
 </style>
 </head>
 <body>
@@ -1158,6 +1204,10 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
         <div class="tf-ref" id="tf-ref">—</div>
         <button class="tf-nav" id="tf-next" aria-label="الآية التالية">التالي</button>
       </div>
+      <div class="tf-qbar">
+        <button id="tf-qari" aria-label="القارئ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg><span data-qari-name>—</span></button>
+        <button id="tf-play">اسمع الآية</button>
+      </div>
       <div class="scroll tf-body" id="tf-body">
         <div class="tf-ayah" id="tf-ayah"></div>
         <div class="tf-src">المختصر في التفسير</div>
@@ -1207,6 +1257,15 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
     <div class="sheet">
       <div class="sheet-h">اختار المدينة</div>
       <div class="scroll" id="city-list" style="max-height:56vh"></div>
+    </div>
+  </div>
+
+  <!-- ============ reciter picker sheet ============ -->
+  <div id="qr-sheet">
+    <div class="veil" id="qr-veil"></div>
+    <div class="sheet">
+      <div class="sheet-h">اختار القارئ</div>
+      <div class="scroll" id="qr-list" style="max-height:62vh"></div>
     </div>
   </div>
 

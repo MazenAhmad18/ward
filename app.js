@@ -1241,7 +1241,7 @@ function init(){
 }
 init();
 /* ---- وَرْد 3.0 hooks (used by the adhkar / mushaf / times modules) ---- */
-window.__wardTEXT=TEXT; window.__wardSURAHS=SURAHS; window.__wardGo=go;
+window.__wardTEXT=TEXT; window.__wardSURAHS=SURAHS; window.__wardGo=go; window.__wardRECS=RECITERS;
 var __wardRenderLibrary = renderLibrary;
 renderLibrary = function(q){
   __wardRenderLibrary(q);
@@ -1653,6 +1653,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     tgt: {},          /* tasbih targets   by dhikr id */
     tcnt: {},         /* tasbih counts    by dhikr id */
     tb: 'subhan',     /* current tasbih dhikr */
+    qari: 'alafasy',   /* reciter for ayah audio */
     bm: null,         /* bookmark {s,a,p} */
     page: 1,          /* mushaf page */
     city: -1,         /* index into CITIES, -1 = auto/location */
@@ -1675,6 +1676,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
         if (o.tgt) ST.tgt = o.tgt;
         if (o.tcnt) ST.tcnt = o.tcnt;
         if (o.tb) ST.tb = o.tb;
+        if (o.qari) ST.qari = o.qari;
         if (o.bm) ST.bm = o.bm;
         if (o.page) ST.page = o.page;
         if (typeof o.city === 'number') ST.city = o.city;
@@ -2300,58 +2302,73 @@ function render(p, dir) {
   }
 
   /* ---------- ayah action bar ---------- */
-  var bar = null;
+  var bar = null, barPlay = null, barS = 0, barA = 0;
+  var STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.4"/></svg>';
+  var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';
+  var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg>';
   function showAyahBar(s, a) {
     if (!bar) {
       bar = mk('div', 'ay-bar');
       document.getElementById('app').appendChild(bar);
     }
     bar.innerHTML = '';
-    function btn(label, title, fn) {
-      var b = mk('button', 'ay-b');
+    var r1 = mk('div', 'ay-r'), r2 = mk('div', 'ay-r');
+    bar.appendChild(r1); bar.appendChild(r2);
+    function btn(row, label, title, fn, cls) {
+      var b = mk('button', 'ay-b' + (cls ? ' ' + cls : ''));
       b.innerHTML = label;
       b.setAttribute('aria-label', title);
       b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); });
-      bar.appendChild(b);
+      row.appendChild(b);
       return b;
     }
-    btn('<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>', 'تشغيل', function () {
-      if (window.__wardPlayAyah) window.__wardPlayAyah(s, a);
-      hideBar();
+    barS = s; barA = a;
+    barPlay = btn(r1, PLAY_SVG, 'تشغيل', function () {
+      if (W.isPlaying && W.isPlaying(s, a)) {
+        if (W.stopAyah) W.stopAyah();
+        W.toast('اتوقف الصوت');
+      } else if (window.__wardPlayAyah) {
+        window.__wardPlayAyah(s, a);
+      }
     });
-    btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7h7M8 10h5"/></svg>', 'تفسير الآية', function () {
+    btn(r1, MIC_SVG + '<span class="ay-qn" data-qari-name>—</span>', 'القارئ', function () {
+      hideBar();
+      if (W.openQari) W.openQari();
+    }, 'ay-q');
+    btn(r1, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7h7M8 10h5"/></svg>', 'تفسير الآية', function () {
       hideBar();
       openTafsir(s, a);
     });
-    btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>', 'نسخ الآية', function () {
+    btn(r1, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>', 'نسخ الآية', function () {
       copyText(ayahText(s, a));
       W.toast('اتنسخت');
       hideBar();
     });
+    btn(r1, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>', 'مشاركة كصورة', function () {
+      shareAyah(s, a);
+      hideBar();
+    });
     [3, 5, 10].forEach(function (n) {
-      btn('<span class="ay-n" dir="ltr">\u00d7' + ar(n) + '</span>', 'تكرار ' + n, function () {
+      btn(r2, '<span class="ay-n" dir="ltr">\u00d7' + ar(n) + '</span>', 'تكرار ' + n, function () {
         if (window.__wardRepeat) window.__wardRepeat(s, a, n);
         else if (window.__wardPlayAyah) window.__wardPlayAyah(s, a);
         W.toast('هيتكرر ' + ar(n) + ' مرات');
         hideBar();
       });
     });
-    btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>', 'وضع الاختبار', function () {
-      var p = q('#ms-page');
+    btn(r2, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>', 'وضع الاختبار', function () {
       setTest(!MS.test);
       hideBar();
     });
-    btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>', 'مشاركة كصورة', function () {
-      shareAyah(s, a);
-      hideBar();
-    });
-    btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4.2L6 21z"/></svg>', 'علامة الوقوف', function () {
+    btn(r2, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4.2L6 21z"/></svg>', 'علامة الوقوف', function () {
       ST.bm = { s: s, a: a, p: curPage };
       W.saveST();
       W.buzz(12);
       W.toast('اتحفظ مكان الوقوف');
       hideBar();
     });
+    if (W.paintQari) W.paintQari();
+    if (W.qariState) W.qariState();
     bar.classList.add('show');
     var onDoc = function (ev) {
       if (bar.contains(ev.target)) return;
@@ -2667,6 +2684,7 @@ function render(p, dir) {
     if (next) next.disabled = tfS === SURAHS.length && tfA === (SURAHS[SURAHS.length - 1] || {}).ayahs;
     var body = q('#tf-body');
     if (body) body.scrollTop = 0;
+    if (W.qariState) W.qariState();
   }
 
   function stepTafsir(d) {
@@ -2696,6 +2714,24 @@ function render(p, dir) {
   if (tfPrev) tfPrev.addEventListener('click', function () { stepTafsir(-1); });
   var tfNext = q('#tf-next');
   if (tfNext) tfNext.addEventListener('click', function () { stepTafsir(1); });
+  function paintQariState() {
+    if (barPlay) {
+      var on = W.isPlaying && W.isPlaying(barS, barA);
+      barPlay.innerHTML = on ? STOP_SVG : PLAY_SVG;
+      barPlay.setAttribute('aria-label', on ? 'إيقاف' : 'تشغيل');
+    }
+    var tp = q('#tf-play');
+    if (tp) tp.textContent = (W.isPlaying && W.isPlaying(tfS, tfA)) ? 'إيقاف' : 'اسمع الآية';
+  }
+  W.qariState = paintQariState;
+
+  var tfQari = q('#tf-qari');
+  if (tfQari) tfQari.addEventListener('click', function () { if (W.openQari) W.openQari(); });
+  var tfPlay = q('#tf-play');
+  if (tfPlay) tfPlay.addEventListener('click', function () {
+    if (W.isPlaying && W.isPlaying(tfS, tfA)) { if (W.stopAyah) W.stopAyah(); W.toast('اتوقف الصوت'); return; }
+    if (W.playAyah) W.playAyah(tfS, tfA);
+  });
   var tfCopy = q('#tf-copy');
   if (tfCopy) tfCopy.addEventListener('click', function () {
     copyText(tafsirOf(tfS, tfA));
@@ -3283,6 +3319,7 @@ function render(p, dir) {
     { k: 'ayahDay', t: 'آية اليوم', d: 'إشعار يومي بآية' },
     { k: 'kahf', t: 'تذكير سورة الكهف', d: 'كل يوم جمعة' },
     { k: 'fasting', t: 'تذكير صيام الاثنين والخميس والأيام البيض' },
+    { k: 'qari', t: 'القارئ', d: 'اللي بيقرأ الآية بصوته', kind: 'reciter' },
     { sec: 'السبحة' },
     { k: 'haptic', t: 'اهتزاز خفيف عند العدّ' },
     { sec: 'العرض' },
@@ -3329,6 +3366,24 @@ function render(p, dir) {
             save(); paintFs();
           });
         });
+        return;
+      }
+      if (s.kind === 'reciter') {
+        var qb = mk('button', 'opt');
+        qb.style.margin = '0';
+        qb.style.padding = '8px 14px';
+        qb.style.fontSize = '12.5px';
+        qb.style.maxWidth = '58%';
+        qb.style.overflow = 'hidden';
+        qb.style.textOverflow = 'ellipsis';
+        qb.style.whiteSpace = 'nowrap';
+        qb.setAttribute('data-qari-name', '');
+        qb.textContent = '—';
+        qb.addEventListener('click', function () { if (W.openQari) W.openQari(); });
+        row.appendChild(qb);
+        card.appendChild(row);
+        box.appendChild(card);
+        if (W.paintQari) W.paintQari();
         return;
       }
       if (s.kind === 'method') {
@@ -3680,3 +3735,169 @@ function render(p, dir) {
   else boot();
 })();
 
+
+/* ================= وَرْد 3.0 — القارئ وصوت الآية ================= */
+(function () {
+  'use strict';
+  var W = window.WARD3 = window.WARD3 || {};
+  var q = W.q, mk = W.mk, ar = W.ar, ST = W.ST;
+
+  var RECS = (window.__wardRECS || window.RECITERS || []).filter(function (r) { return r && r.dir; });
+  var BASE = 'https://everyayah.com/data/';
+  var DEF = 'alafasy';
+
+  function byId(id) {
+    for (var i = 0; i < RECS.length; i++) if (RECS[i].id === id) return RECS[i];
+    return null;
+  }
+  function qari() { return byId(ST.qari) || byId(DEF) || RECS[0]; }
+  function pad3(n) { n = +n || 1; return (n < 10 ? '00' : n < 100 ? '0' : '') + n; }
+  function srcOf(s, a) { return BASE + qari().dir + '/' + pad3(s) + pad3(a) + '.mp3'; }
+  function noNet() { try { return navigator.onLine === false; } catch (e) { return false; } }
+  function offline() { W.toast('الصوت محتاج إنترنت — التفسير والخاتمة شغالين من غير نت'); }
+
+  /* ---------- one <audio>, reused: the last ayah stays cached ---------- */
+  var el = null, rep = 0, now = { s: 0, a: 0 };
+
+  function audio() {
+    if (el) return el;
+    el = document.createElement('audio');
+    el.id = 'q-audio';
+    el.setAttribute('preload', 'auto');
+    el.addEventListener('ended', onEnded);
+    el.addEventListener('error', onError);
+    (document.getElementById('app') || document.body).appendChild(el);
+    return el;
+  }
+  function notify() { try { if (W.qariState) W.qariState(); } catch (e) {} }
+  function isPlaying(s, a) {
+    if (!el || el.paused) return false;
+    return s == null ? true : (now.s === +s && now.a === +a);
+  }
+
+  function onEnded() {
+    if (rep > 0) {
+      rep--;
+      try { el.currentTime = 0; } catch (e) {}
+      var p = el.play();
+      if (p && p.catch) p.catch(function () {});
+      notify();
+      return;
+    }
+    rep = 0;
+    notify();
+  }
+  function onError() {
+    if (!el || !el.dataset.u) return;
+    offline();
+    notify();
+  }
+
+  function play(s, a, o) {
+    o = o || {};
+    s = +s || 1; a = +a || 1;
+    if (!RECS.length) return false;
+    if (noNet()) { offline(); return false; }
+    var e = audio(), r = qari(), u = srcOf(s, a);
+    rep = o.repeat ? Math.max(0, (+o.repeat || 1) - 1) : 0;
+    if (e.dataset.u !== u) { e.dataset.u = u; e.src = u; }
+    else { try { e.currentTime = 0; } catch (x) {} }
+    now = { s: s, a: a };
+    var p = e.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (err && err.name === 'NotAllowedError') W.toast('اضغط زرار التشغيل تاني');
+      else offline();
+    });
+    notify();
+    return true;
+  }
+
+  function repeat(s, a, n) { return play(s, a, { repeat: n }); }
+  function stop() {
+    rep = 0;
+    try { if (el) el.pause(); } catch (e) {}
+    notify();
+  }
+
+  /* ---------- persistence + labels ---------- */
+  function paint() {
+    var r = qari();
+    var els = document.querySelectorAll('[data-qari-name]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = r.short || r.name;
+  }
+
+  function set(id, quiet) {
+    var r = byId(id);
+    if (!r) return false;
+    ST.qari = id;
+    try { W.saveST(); } catch (e) {}
+    try { if (window.S) window.S.rec = r; } catch (e) {}
+    paint();
+    if (!quiet) {
+      W.buzz(10);
+      W.toast('القارئ: ' + (r.short || r.name));
+    }
+    try { if (W.settingsPaint) W.settingsPaint(); } catch (e) {}
+    return true;
+  }
+
+  /* ---------- picker sheet ---------- */
+  function build() {
+    var box = document.getElementById('qr-list');
+    if (!box) return;
+    box.innerHTML = '';
+    box.appendChild(mk('div', 'qr-note',
+      'الصوت بيتحمّل من الإنترنت آية آية. اختيارك بيتحفظ وبيتستخدم لوحده بعد كده.'));
+    var cid = qari().id;
+    RECS.forEach(function (r) {
+      var b = mk('button', 'qr-row' + (r.id === cid ? ' on' : ''));
+      b.dataset.id = r.id;
+      b.setAttribute('aria-label', r.name || r.id);
+      var av = mk('div', 'qr-av');
+      if (r.img) { var im = mk('img'); im.src = r.img; im.alt = ''; av.appendChild(im); }
+      else av.textContent = (r.name || '?').charAt(0);
+      b.appendChild(av);
+      var t = mk('div', 'qr-t');
+      var nm = mk('div', 'qr-nm'); nm.textContent = r.name || r.id;
+      var tg = mk('div', 'qr-tag'); tg.textContent = (r.tag || 'مرتل');
+      t.appendChild(nm); t.appendChild(tg);
+      b.appendChild(t);
+      b.appendChild(mk('span', 'qr-ck', '✓'));
+      b.addEventListener('click', function () { set(r.id); close(); });
+      box.appendChild(b);
+    });
+  }
+
+  function open() {
+    build();
+    var sh = document.getElementById('qr-sheet');
+    if (sh) sh.classList.add('open');
+    var on = document.querySelector('#qr-sheet .qr-row.on');
+    if (on) { try { on.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }
+  function close() {
+    var sh = document.getElementById('qr-sheet');
+    if (sh) sh.classList.remove('open');
+  }
+
+  var veil = document.getElementById('qr-veil');
+  if (veil) veil.addEventListener('click', close);
+
+  /* ---------- exports ---------- */
+  W.qari = qari;
+  W.setQari = set;
+  W.playAyah = play;
+  W.repeatAyah = repeat;
+  W.stopAyah = stop;
+  W.isPlaying = isPlaying;
+  W.openQari = open;
+  W.closeQari = close;
+  W.paintQari = paint;
+  W.qariCount = function () { return RECS.length; };
+
+  /* the mushaf modules call these two names */
+  window.__wardPlayAyah = function (s, a) { play(s, a); };
+  window.__wardRepeat = function (s, a, n) { repeat(s, a, n); };
+
+  paint();
+})();
