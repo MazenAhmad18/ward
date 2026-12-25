@@ -2207,11 +2207,12 @@ function render(p, dir) {
     var lastS = 0;
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
-      if (it.s !== lastS) {
+      /* the surah name and its basmala belong to the page where the surah begins,
+         not to every page that happens to start inside the surah */
+      if (it.a === 1) {
         lastS = it.s;
-        var nm = (SURAHS[it.s - 1] || {}).name || '';
         if (it.s !== 1 && it.s !== 9) html += '<span class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>';
-        if (it.a === 1) html += '<span class="ms-sura">' + suraTitle(it.s) + '</span>';
+        html += '<span class="ms-sura">' + suraTitle(it.s) + '</span>';
       }
       html += '<span class="ms-ay" data-s="' + it.s + '" data-a="' + it.a + '">' + it.t + '</span>' +
         '<span class="ms-num"><i>' + ar(it.a) + '</i></span> ';
@@ -2226,7 +2227,8 @@ function render(p, dir) {
     if (sub) {
       var st = PAGES[p - 1];
       var sn = SURAHS[st[0] - 1];
-      sub.textContent = (sn ? sn.name : '') + ' · صفحة ' + ar(p) + ' من ٦٠٤';
+      var startsHere = st[1] === 1;      /* the page opens with the first ayah of a surah */
+      sub.textContent = (startsHere && sn ? sn.name + ' · ' : '') + 'صفحة ' + ar(p) + ' من ٦٠٤';
     }
     applyMS();
     var prev = q('#ms-prev'), next = q('#ms-next');
