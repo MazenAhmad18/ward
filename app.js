@@ -1970,6 +1970,7 @@ var SURAH_TASHKEEL = {
   }
   function tbCount(id) { return ST.tcnt[id] || 0; }
   W.tasbihCount = function () { return tbCount(ST.tb); };
+  W.tasbihText = function () { return tbCur().t; };
 
   function paintTasbih() {
     var cur = tbCur();
@@ -2036,15 +2037,48 @@ var SURAH_TASHKEEL = {
       paintTasbih();
     });
   });
-  var tbPick = q('#tb-pick');
-  if (tbPick) {
-    tbPick.addEventListener('click', function () {
-      var next = (TB.map(function (x) { return x.id; }).indexOf(ST.tb) + 1) % TB.length;
-      ST.tb = TB[next].id;
-      saveST();
-      paintTasbih();
+  function paintTbList() {
+    var box = q('#tb-list');
+    if (!box) return;
+    box.innerHTML = '';
+    TB.forEach(function (x) {
+      var b = mk('button', 'tb-opt' + (x.id === ST.tb ? ' on' : ''));
+      b.innerHTML = '<span class="t">' + x.t + '</span><span class="n">' + ar(x.d) + '</span>';
+      b.addEventListener('click', function () {
+        ST.tb = x.id;
+        saveST();
+        paintTasbih();
+        paintTbList();
+        closeTbSheet();
+        if (W.pushWidgets) { try { W.pushWidgets(); } catch (e) {} }
+      });
+      box.appendChild(b);
     });
   }
+  function openTbSheet() {
+    var sh = q('#tb-sheet');
+    if (!sh) return;
+    paintTbList();
+    sh.classList.add('open');
+  }
+  function closeTbSheet() {
+    var sh = q('#tb-sheet');
+    if (sh) sh.classList.remove('open');
+  }
+  var tbPick = q('#tb-pick');
+  if (tbPick) tbPick.addEventListener('click', openTbSheet);
+  var tbVeil = q('#tb-veil');
+  if (tbVeil) tbVeil.addEventListener('click', closeTbSheet);
+
+  /* the home-screen widget asks the app to open the picker */
+  window.__wardPickDhikr = function () {
+    try {
+      if (W.setTab) W.setTab('adhkar');
+      var seg = q('#ad-seg b[data-v=tasbih]');
+      if (seg) seg.click();
+      setTimeout(openTbSheet, 120);
+    } catch (e) {}
+  };
 
   /* segmented control inside the adhkar screen */
   qa('#ad-seg b').forEach(function (b) {
@@ -2989,6 +3023,21 @@ function render(p, dir) {
     sheet.classList.add('open');
     var list = q('#city-list');
     list.innerHTML = '';
+    if (geoNote) {
+      var note = mk('div', 'city-note');
+      note.textContent = geoNote;
+      list.appendChild(note);
+      var state = 'unknown';
+      try { if (window.WardApp && window.WardApp.perm) state = window.WardApp.perm('geo'); } catch (e) {}
+      if (state === 'denied' && window.WardApp && window.WardApp.openSettings) {
+        var bset = mk('button', 'city-set');
+        bset.textContent = 'افتح إعدادات التطبيق واسمح بالموقع';
+        bset.addEventListener('click', function () {
+          try { window.WardApp.openSettings(); } catch (e) {}
+        });
+        list.appendChild(bset);
+      }
+    }
     var auto = mk('button', 'ix-row');
     auto.innerHTML = '<span class="ix-n">◎</span><span class="ix-t">موقعي الحالي (GPS)</span>';
     auto.addEventListener('click', function () { sheet.classList.remove('open'); useGeo(); });
@@ -3009,19 +3058,52 @@ function render(p, dir) {
   var cityVeil = q('#city-veil');
   if (cityVeil) cityVeil.addEventListener('click', function () { q('#city-sheet').classList.remove('open'); });
 
+  var geoNote = '';
+
+  function geoFail(msg) {
+    geoNote = msg;
+    W.toast(msg);
+    openCityPicker();
+  }
+
+  function geoMsg(err) {
+    var c = err && err.code;
+    if (c === 1) return 'صلاحية الموقع مرفوضة للتطبيق — اسمح له بالموقع من الإعدادات';
+    if (c === 2) return 'مفيش إشارة موقع — اتأكد إن الـGPS شغال في الموبايل';
+    if (c === 3) return 'تحديد الموقع خد وقت طويل — جرّب تاني أو اختار مدينتك';
+    return 'تعذّر تحديد موقعك — اختار مدينتك من القائمة';
+  }
+
   function useGeo() {
-    if (!navigator.geolocation) { W.toast('المتصفح مش بيدعم تحديد الموقع'); return; }
+    if (!navigator.geolocation) { geoFail('جهازك مش بيدعم تحديد الموقع — اختار مدينتك'); return; }
+
+    /* ask the native side first: the WebView only answers once the app itself holds the permission */
+    var state = 'unknown';
+    try { if (window.WardApp && window.WardApp.perm) state = window.WardApp.perm('geo'); } catch (e) {}
+    if (state === 'denied') { geoFail(geoMsg({ code: 1 })); return; }
+    if (state === 'prompt') { try { window.WardApp.request('geo'); } catch (e) {} }
+
     W.toast('بنحدد موقعك…');
-    navigator.geolocation.getCurrentPosition(function (pos) {
+    var got = false;
+    function ok(pos) {
+      if (got) return;
+      got = true;
+      geoNote = '';
       ST.loc = { la: +pos.coords.latitude.toFixed(4), lo: +pos.coords.longitude.toFixed(4) };
       ST.city = -1;
       save();
       paintTimes();
       planReminders();
       W.toast('اتحدد موقعك');
-    }, function () {
-      W.toast('مقدرناش نحدد الموقع — اختار المدينة');
-    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+    }
+    function firstFail(e1) {
+      if (got) return;
+      /* a second, gentler attempt: coarse fix, longer window, cached allowed */
+      navigator.geolocation.getCurrentPosition(ok, function (e2) { geoFail(geoMsg(e2 || e1)); },
+        { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 });
+    }
+    navigator.geolocation.getCurrentPosition(ok, firstFail,
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   }
   W.useGeo = useGeo;
 
@@ -3353,7 +3435,8 @@ function render(p, dir) {
         days.push(keys.map(function (k) { return day.getTime() + Math.round(t[k] * 3600000); }));
       }
       var cnt = (W.tasbihCount && W.tasbihCount()) || 0;
-      window.WardApp.widgets(JSON.stringify({ days: days, hours: hours }), cnt);
+      var dhikr = (W.tasbihText && W.tasbihText()) || 'سُبْحَانَ اللَّهِ';
+      window.WardApp.widgets(JSON.stringify({ days: days, hours: hours }), cnt, dhikr);
     } catch (e) {}
   }
   W.pushWidgets = pushWidgets;
