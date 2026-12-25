@@ -860,6 +860,69 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
   color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;
 }
 
+/* ---------- tafsir sheet ---------- */
+#tf-sheet{position:absolute;inset:0;z-index:48;display:none}
+#tf-sheet.open{display:block}
+#tf-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#tf-sheet .sheet{transform:none;max-height:84vh;display:flex;flex-direction:column;padding:8px 0 calc(var(--sab) + 10px)}
+.tf-top{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line);flex:none}
+.tf-ref{flex:1;text-align:center;font-size:13px;color:var(--gold);font-weight:600}
+.tf-nav{
+  height:34px;padding:0 12px;border-radius:11px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:12.5px;
+  line-height:1;cursor:pointer;flex:none;
+}
+.tf-nav[disabled]{opacity:.35}
+.tf-body{flex:1;min-height:0;padding:12px 16px 6px}
+.tf-ayah{
+  font-family:'Ward Naskh',serif;font-size:1.18rem;line-height:2.1;color:#F3EFE6;
+  background:rgba(217,182,121,.07);border:1px solid rgba(217,182,121,.22);
+  border-radius:14px;padding:12px 14px;text-align:justify;text-align-last:center;
+}
+.tf-src{margin:12px 2px 6px;font-size:11.5px;color:var(--gold);letter-spacing:.02em}
+.tf-text{font-size:15px;line-height:2.05;color:#E7E3D8;text-align:justify}
+.tf-foot{display:flex;gap:8px;padding:10px 14px 2px}
+.tf-foot button{
+  flex:1;padding:11px;border-radius:13px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;
+}
+.tf-foot button:last-child{background:rgba(65,176,138,.18);border-color:rgba(65,176,138,.4)}
+
+/* ---------- khatmat al-mushaf ---------- */
+#kh-sheet{position:absolute;inset:0;z-index:49;display:none}
+#kh-sheet.open{display:block}
+#kh-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#kh-sheet .sheet{transform:none;max-height:86vh;display:flex;flex-direction:column;padding:0 0 calc(var(--sab) + 10px)}
+#kh-sheet .sheet-h{
+  padding:18px 18px 12px;font-size:16px;font-weight:600;text-align:center;
+  color:var(--ink);border-bottom:1px solid var(--line);flex:none;
+}
+#kh-sheet .tf-foot{padding:10px 14px 4px}
+.kh-body{flex:1;min-height:0;padding:8px 18px 6px}
+.kh-note{
+  font-size:12px;line-height:1.9;color:var(--muted);
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;margin-bottom:12px;
+}
+.kh-p{font-family:'Ward Naskh',serif;font-size:1.06rem;line-height:2.15;color:#F1EDE2;margin:0 0 14px;text-align:justify}
+.kh-src{font-size:11px;color:var(--gold);text-align:center;margin:6px 0 4px}
+
+/* ---------- khatmat al-mushaf as page 605 ---------- */
+.ms-page.kh-page{
+  font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  text-align:right;text-align-last:auto;line-height:1.9;
+}
+.kh-page .kh-title{
+  font-family:'Ward Naskh',serif;font-size:1.35rem;color:var(--gold);
+  text-align:center;margin:6px 0 14px;line-height:1.7;
+}
+.kh-page .kh-p{font-size:1.02rem}
+.kh-foot{margin:10px 0 4px;text-align:center}
+.kh-foot button{
+  padding:10px 18px;border-radius:12px;border:1px solid rgba(65,176,138,.4);
+  background:rgba(65,176,138,.16);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;
+}
+
 </style>
 </head>
 <body>
@@ -1085,6 +1148,40 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
     </div>
     <div class="scroll" id="set-scroll"></div>
   </section>
+
+  <!-- ============ tafsir sheet ============ -->
+  <div id="tf-sheet">
+    <div class="veil" id="tf-veil"></div>
+    <div class="sheet tf-sheet">
+      <div class="tf-top">
+        <button class="tf-nav" id="tf-prev" aria-label="الآية السابقة">السابق</button>
+        <div class="tf-ref" id="tf-ref">—</div>
+        <button class="tf-nav" id="tf-next" aria-label="الآية التالية">التالي</button>
+      </div>
+      <div class="scroll tf-body" id="tf-body">
+        <div class="tf-ayah" id="tf-ayah"></div>
+        <div class="tf-src">المختصر في التفسير</div>
+        <div class="tf-text" id="tf-text"></div>
+      </div>
+      <div class="tf-foot">
+        <button id="tf-copy">نسخ التفسير</button>
+        <button id="tf-share">مشاركة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ khatmat al-mushaf ============ -->
+  <div id="kh-sheet">
+    <div class="veil" id="kh-veil"></div>
+    <div class="sheet kh-sheet">
+      <div class="sheet-h" id="kh-title">دعاء ختم القرآن</div>
+      <div class="scroll kh-body" id="kh-body"></div>
+      <div class="tf-foot">
+        <button id="kh-copy">نسخ</button>
+        <button id="kh-share">مشاركة</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ============ dhikr picker sheet ============ -->
   <div id="tb-sheet">
