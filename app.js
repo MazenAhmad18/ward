@@ -1663,7 +1663,8 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
       adhkarE: false, adhkarEAt: '18:30',
       adhan: false, adhanPre: true,
       ayahDay: false, kahf: false, fasting: false,
-      haptic: true, fs: 'md', method: 'egypt', adhkarInTasbih: false
+      haptic: true, fs: 'md', method: 'egypt', adhkarInTasbih: false,
+      theme: 'auto'
     }
   };
   function loadST() {
@@ -3346,6 +3347,7 @@ function render(p, dir) {
     { k: 'haptic', t: 'اهتزاز خفيف عند العدّ' },
     { sec: 'العرض' },
     { k: 'fs', t: 'حجم الخط', kind: 'size' },
+    { k: 'theme', t: 'المظهر', d: 'دارك أو فاتح أو حسب النظام', kind: 'theme' },
     { k: 'method', t: 'طريقة حساب المواقيت', kind: 'method' }
   ];
 
@@ -3406,6 +3408,27 @@ function render(p, dir) {
         card.appendChild(row);
         box.appendChild(card);
         if (W.paintQari) W.paintQari();
+        return;
+      }
+      if (s.kind === 'theme') {
+        var seg = mk('div', 'seg3');
+        [['dark', 'دارك'], ['light', 'فاتح'], ['auto', 'حسب النظام']].forEach(function (o) {
+          var sb = mk('button', 'seg3-b' + ((ST.set.theme || 'auto') === o[0] ? ' on' : ''));
+          sb.textContent = o[1];
+          sb.addEventListener('click', function () {
+            ST.set.theme = o[0];
+            save();
+            applyTheme();
+            qa('.seg3-b', seg).forEach(function (x) { x.classList.toggle('on', x === sb); });
+          });
+          seg.appendChild(sb);
+        });
+        card.appendChild(row);
+        var trow2 = mk('div', 'set-row');
+        trow2.style.paddingTop = '0';
+        trow2.appendChild(seg);
+        card.appendChild(trow2);
+        box.appendChild(card);
         return;
       }
       if (s.kind === 'method') {
@@ -3506,6 +3529,32 @@ function render(p, dir) {
     box.appendChild(note);
     box.appendChild(b);
   }
+  var mq = null;
+  function resolvedTheme() {
+    var t = ST.set.theme || 'auto';
+    if (t === 'light' || t === 'dark') return t;
+    try { return (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
+    catch (e) { return 'dark'; }
+  }
+  function applyTheme() {
+    var r = resolvedTheme();
+    try {
+      document.documentElement.setAttribute('data-theme', r);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', r === 'light' ? '#F7F3E9' : '#07100D');
+      if (window.WardApp && window.WardApp.theme) { try { window.WardApp.theme(r); } catch (e) {} }
+    } catch (e) {}
+  }
+  W.applyTheme = applyTheme;
+  W.themeNow = resolvedTheme;
+  try {
+    mq = window.matchMedia('(prefers-color-scheme: light)');
+    var onSys = function () { if ((ST.set.theme || 'auto') === 'auto') applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener('change', onSys);
+    else if (mq.addListener) mq.addListener(onSys);
+  } catch (e) {}
+  applyTheme();
+
   W.settingsPaint = paintSettings;
 
   function onSettingChanged(k) {
