@@ -1,0 +1,62 @@
+{
+ "version": "3.1.6",
+ "shellVersion": "3.0.10",
+ "generatedAt": "2026-12-26T16:32:37.506Z",
+ "files": [
+  {
+   "path": "app.js",
+   "size": 3923377,
+   "sha256": "b077f8ebbd5605f208482d1c9dc9342f4a3523f72d3b172265c6bbc6f7387377"
+  },
+  {
+   "path": "hadith-a.js",
+   "size": 16390943,
+   "sha256": "8348d1ae0cea1d0a66481ac1359bc1459f25f9de1c908afb8354c9cf709fe244"
+  },
+  {
+   "path": "hadith-a.json",
+   "size": 16390882,
+   "sha256": "6ef9b9311597182679692299ea86010c428cf470437f4eb137bdeec44800f10c"
+  },
+  {
+   "path": "hadith-b.js",
+   "size": 21705720,
+   "sha256": "c7a18c5c0d2cced55e2d2da01ec79e5ab23950880c4783810c3f2c3c88e6ee54"
+  },
+  {
+   "path": "hadith-b.json",
+   "size": 21705659,
+   "sha256": "de3e4668717c66359cfd98027fb2c55702b6a3446290e945e3fdbaff1f251606"
+  },
+  {
+   "path": "icon-180.png",
+   "size": 28197,
+   "sha256": "1606e5fbb07a4515a71a7c798ff4be9e8f9f42a73a76003c77f43657bc8ed8eb"
+  },
+  {
+   "path": "icon-192.png",
+   "size": 31821,
+   "sha256": "cf26e795495d09a3997734724f0c839fb546112733046fd946978db458fd163c"
+  },
+  {
+   "path": "icon-512.png",
+   "size": 191009,
+   "sha256": "08b799dc45d68e193fb79ad161b0bf5e928704efce340a17999a0bce4aaf9bb8"
+  },
+  {
+   "path": "index.html",
+   "size": 257062,
+   "sha256": "3136abe8bb9e346cc22ea8c760802a9f2b89d41ff4414d708b6eb180e1f9dddd"
+  },
+  {
+   "path": "manifest.webmanifest",
+   "size": 650,
+   "sha256": "a29453f9b9ef761108eb00186a308404327658a804216dbd7f45ed18971242db"
+  },
+  {
+   "path": "sw.js",
+   "size": 2328,
+   "sha256": "ca367ef80bffbc3d6ecd1178b93f470a6cc36f0aa5d1495d15a08708a7e78ea0"
+  }
+ ]
+}
