@@ -3424,7 +3424,7 @@ function render(p, dir) {
           seg.appendChild(sb);
         });
         card.appendChild(row);
-        var trow2 = mk('div', 'set-row');
+        var trow2 = mk('div', 'set-row seg-row');
         trow2.style.paddingTop = '0';
         trow2.appendChild(seg);
         card.appendChild(trow2);

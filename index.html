@@ -1110,8 +1110,10 @@ html[data-theme="light"] .kh-page .kh-title{color:#6E5414}
 /* times / qibla / settings controls */
 html[data-theme="light"] .tm-list .tm-row{border-color:var(--line)}
 html[data-theme="light"] .qb-dial .ring{border-color:rgba(20,45,35,.22)}
-html[data-theme="light"] .sw{background:rgba(20,45,35,.14)}
-html[data-theme="light"] .sw.on{background:rgba(30,122,91,.55)}
+html[data-theme="light"] .sw{background:rgba(20,45,35,.16);border-color:rgba(20,45,35,.16)}
+html[data-theme="light"] .sw::after{background:#FFFFFF;box-shadow:0 1px 3px rgba(20,45,35,.35)}
+html[data-theme="light"] .sw.on{background:#1E7A5B;border-color:#1E7A5B}
+html[data-theme="light"] .sw.on::after{background:#FFFFFF}
 html[data-theme="light"] .opt{background:rgba(20,45,35,.05);border-color:var(--line);color:var(--txt)}
 html[data-theme="light"] .stepper button,
 html[data-theme="light"] .ampm,
@@ -1134,6 +1136,83 @@ html[data-theme="light"] .m{color:var(--muted)}
 .seg3-b.on{background:rgba(217,182,121,.2);border-color:rgba(217,182,121,.45);color:var(--gold);font-weight:600}
 html[data-theme="light"] .seg3-b{background:rgba(20,45,35,.05)}
 html[data-theme="light"] .seg3-b.on{background:rgba(138,106,30,.16);border-color:rgba(138,106,30,.42);color:#6E5414}
+
+/* ================= light theme: translucent + accent pass ================= */
+/* light surfaces pass — every rgba(255,255,255,..) surface needs a dark-on-light twin */
+html[data-theme="light"] .search,
+html[data-theme="light"] .search:focus-within,
+html[data-theme="light"] .rec,
+html[data-theme="light"] .search,
+html[data-theme="light"] .tool,
+html[data-theme="light"] .p-extra,
+html[data-theme="light"] .ctl,
+html[data-theme="light"] .p-extra,
+html[data-theme="light"] .tool,
+html[data-theme="light"] .mini-btn,
+html[data-theme="light"] .opt,
+html[data-theme="light"] .sheet-x,
+html[data-theme="light"] #upd .upd-x,
+html[data-theme="light"] .dl-chip,
+html[data-theme="light"] .seg,
+html[data-theme="light"] .zk-rep,
+html[data-theme="light"] .tb-t,
+html[data-theme="light"] .tb-row button,
+html[data-theme="light"] .ms-arrow,
+html[data-theme="light"] .ix-n,
+html[data-theme="light"] .tm-chip,
+html[data-theme="light"] .time-in,
+html[data-theme="light"] .stepper button,
+html[data-theme="light"] .tp select,
+html[data-theme="light"] .tp .ampm,
+html[data-theme="light"] .nm-chip,
+html[data-theme="light"] .ms-seg,
+html[data-theme="light"] .ms-wide,
+html[data-theme="light"] .hd-search{background:rgba(20,45,35,.055) !important}
+html[data-theme="light"] .rec,
+html[data-theme="light"] .search,
+html[data-theme="light"] .tool,
+html[data-theme="light"] .p-extra{background:#FFFFFF !important;border-color:var(--line) !important}
+html[data-theme="light"] .rec .m,
+html[data-theme="light"] .rec .s{color:var(--muted) !important}
+html[data-theme="light"] .rec:active,
+html[data-theme="light"] .surah:active,
+html[data-theme="light"] .ctl:active,
+html[data-theme="light"] .p-extra:active,
+html[data-theme="light"] .icon-btn:active,
+html[data-theme="light"] .nav-b:active,
+html[data-theme="light"] .sheet-x:active{background:rgba(20,45,35,.10) !important}
+html[data-theme="light"] .grab{background:rgba(20,45,35,.22) !important}
+html[data-theme="light"] .cont-play{background:rgba(20,45,35,.06)}
+
+/* tasbih in light: the ring and the tap button must read clearly */
+html[data-theme="light"] .tb-ring .bgc{stroke:rgba(20,45,35,.14) !important}
+html[data-theme="light"] .tb-ring .fgc{stroke:url(#tbgradL) !important}
+html[data-theme="light"] .tb-tap{
+  color:#0F3A2C !important;
+  background:linear-gradient(180deg,rgba(30,122,91,.20),rgba(30,122,91,.07)) !important;
+  border-color:rgba(30,122,91,.45) !important;
+  box-shadow:0 10px 24px rgba(20,45,35,.10), inset 0 1px 0 rgba(255,255,255,.6) !important;
+}
+html[data-theme="light"] .tb-tap:active{background:rgba(30,122,91,.26) !important}
+html[data-theme="light"] .tb-t.on{
+  background:rgba(138,106,30,.16) !important;border-color:rgba(138,106,30,.42) !important;color:#6E5414 !important;
+}
+html[data-theme="light"] .tb-row button.main{
+  color:#6E5414 !important;border-color:rgba(138,106,30,.34) !important;background:rgba(138,106,30,.10) !important;
+}
+html[data-theme="light"] .tb-of,html[data-theme="light"] .tb-unit{color:var(--muted) !important}
+
+/* theme control: one even row inside the card */
+html[data-theme="light"] .set-row.seg-row,
+.set-row.seg-row{padding:0 14px 14px !important;display:block !important}
+.seg3{width:100% !important}
+.seg3-b{min-width:0}
+
+/* ================= light: accent text that was tuned for dark ================= */
+html[data-theme="light"] .tm-row .h{color:#22322B !important}
+html[data-theme="light"] .tm-next .cd{color:#1E7A5B !important}
+html[data-theme="light"] .tm-row.on{background:rgba(138,106,30,.10) !important}
+html[data-theme="light"] .tm-row.on .h{color:#1E2E27 !important}
 
 </style>
 </head>
@@ -1292,7 +1371,7 @@ html[data-theme="light"] .seg3-b.on{background:rgba(138,106,30,.16);border-color
       <div id="tb-wrap" hidden>
         <div class="tb-ring">
           <svg viewBox="0 0 100 100">
-            <defs><linearGradient id="tbgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#41B08A"/><stop offset="1" stop-color="#D9B679"/></linearGradient></defs>
+            <defs><linearGradient id="tbgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#41B08A"/><stop offset="1" stop-color="#D9B679"/></linearGradient><linearGradient id="tbgradL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E7A5B"/><stop offset="1" stop-color="#8A6A1E"/></linearGradient></defs>
             <circle class="bgc" cx="50" cy="50" r="45" fill="none" stroke-width="6"/>
             <circle class="fgc" id="tb-arc" cx="50" cy="50" r="45" fill="none" stroke-width="6" stroke-dasharray="282.7" stroke-dashoffset="282.7"/>
           </svg>
