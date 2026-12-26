@@ -2729,6 +2729,26 @@ function render(p, dir) {
 
   var tfQari = q('#tf-qari');
   if (tfQari) tfQari.addEventListener('click', function () { if (W.openQari) W.openQari(); });
+  /* personal build only: jump straight to the khatma page (605) from the ayah sheet */
+  var PERSONAL = (function () {
+    var m = document.querySelector('meta[name="ward-variant"]');
+    return !!(m && m.getAttribute('content') === 'personal');
+  })();
+  if (PERSONAL) {
+    var tfFoot = q('#tf-sheet .tf-foot');
+    if (tfFoot) {
+      var khBtn = mk('button', '', 'الختمة');
+      khBtn.id = 'tf-khatma';
+      khBtn.setAttribute('aria-label', 'صفحة الختمة');
+      khBtn.addEventListener('click', function () {
+        var sh = q('#tf-sheet');
+        if (sh) sh.classList.remove('open');
+        closeIndex(N + 1);
+      });
+      tfFoot.appendChild(khBtn);
+    }
+  }
+
   var tfPlay = q('#tf-play');
   if (tfPlay) tfPlay.addEventListener('click', function () {
     if (W.isPlaying && W.isPlaying(tfS, tfA)) { if (W.stopAyah) W.stopAyah(); W.toast('اتوقف الصوت'); return; }
@@ -3929,7 +3949,8 @@ function render(p, dir) {
   var byBook = {};                     /* gBook -> array of row refs */
   var daily = null;
   var diag = [];
-  var st = { q: '', book: -1, shown: 24, hits: null, busy: false };
+  var TODAY = -2;                     /* the 'حديث اليوم' view */
+  var st = { q: '', book: TODAY, shown: 24, hits: null, busy: false };
 
   function bookIdx(id) { for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return i; return -1; }
   function bk(i) { return BOOKS[i] || BOOKS[0]; }
@@ -4087,24 +4108,37 @@ function render(p, dir) {
   }
 
   /* ---------- daily hadith ---------- */
-  function pickDaily() {
-    var a = [];
-    for (var i = 0; i < rows.length; i++) if (bk(rows[i][0]).f === 'a') a.push(i);
-    if (!a.length) return null;
+  var dailyPool = null;
+  function pickDaily(off) {
+    off = off || 0;
+    if (!dailyPool) {
+      dailyPool = [];
+      for (var i = 0; i < rows.length; i++) if (bk(rows[i][0]).f === 'a') dailyPool.push(i);
+    }
+    if (!dailyPool.length) return null;
     var now = new Date();
-    var doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-    var seed = doy * 37 + now.getFullYear();
-    return a[((seed % a.length) + a.length) % a.length];
+    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+    var doy = Math.floor((day - new Date(day.getFullYear(), 0, 0)) / 86400000);
+    var seed = doy * 37 + day.getFullYear();
+    return dailyPool[((seed % dailyPool.length) + dailyPool.length) % dailyPool.length];
+  }
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function dayLabel(off) {
+    if (off === 0) return 'حديث اليوم';
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+    if (off === 1) return 'بكرة · ' + DAYS[d.getDay()];
+    return DAYS[d.getDay()] + ' · ' + ar(d.getDate()) + '/' + ar(d.getMonth() + 1);
   }
 
   /* ---------- rendering ---------- */
   var host = null;
 
-  function card(row, big) {
+  function card(row, big, label) {
     var c = mk('div', 'g-card hd-card2' + (big ? ' hd-today' : ''));
-    if (big) {
+    if (label) {
       var h = mk('div', 'hd-lbl');
-      h.textContent = 'حديث اليوم';
+      h.textContent = label;
       c.appendChild(h);
     }
     var t = mk('div', 'hd-tx' + (big ? '' : ' hd-clamp'));
@@ -4151,8 +4185,17 @@ function render(p, dir) {
     box.innerHTML = '<div class="hd-note">بنجهّز المكتبة…</div>';
   }
 
+  function paintChips() {
+    var cs = document.querySelectorAll('#hd-chips .hd-chip');
+    for (var i = 0; i < cs.length; i++) {
+      var idx = i === 0 ? TODAY : (i - 1 === 0 ? -1 : i - 1);
+      cs[i].classList.toggle('on', idx === st.book);
+    }
+  }
+
   function render() {
     if (!host) return;
+    paintChips();
     var box = q('#hd-res');
     if (!box) return;
     box.innerHTML = '';
@@ -4161,6 +4204,8 @@ function render(p, dir) {
     if (st.q) {
       head.textContent = (st.hits ? ar(st.hits.length) : '٠') + ' نتيجة' +
         (load.b === 2 ? '' : ' · لسه بندوّر في باقي المكتبة…');
+    } else if (st.book === TODAY) {
+      head.textContent = 'حديث اليوم — بيتغير كل يوم';
     } else {
       head.textContent = ar(all) + ' حديث' + (st.book < 0 ? ' في ' + ar(BOOKS.length) + ' كتب' : '') +
         (st.book < 0 && load.b === 1 ? ' · بنجهّز الباقي…' : '') +
@@ -4168,6 +4213,16 @@ function render(p, dir) {
     }
     box.appendChild(head);
 
+    if (!st.q && st.book === TODAY) {
+      for (var d = 0; d < 7; d++) {
+        var di = pickDaily(d);
+        if (di != null) box.appendChild(card(rows[di], d === 0, dayLabel(d)));
+      }
+      var hint = mk('div', 'hd-note');
+      hint.textContent = 'كل يوم حديث جديد من الصحيحين. اختار «الكل» أو أي كتاب عشان تدوّر في المكتبة.';
+      box.appendChild(hint);
+      return;
+    }
     if (!st.q && st.book < 0 && daily != null) box.appendChild(card(rows[daily], true));
 
     var idxs = st.q ? (st.hits || []) : pool();
@@ -4193,7 +4248,7 @@ function render(p, dir) {
     var inp = q('#hd-q');
     st.q = inp ? inp.value.trim() : '';
     st.shown = 24;
-    if (!st.q) { st.hits = null; render(); return; }
+    if (!st.q) { st.hits = null; if (st.book === TODAY) st.book = -1; render(); return; }
     if (load.a !== 2) {
       renderBusy();
       fetchFile('a').then(function () { st.hits = search(st.q); render(); });
@@ -4252,6 +4307,8 @@ function render(p, dir) {
     wrap.appendChild(srow);
 
     var chips = mk('div', 'hd-chips');
+    chips.id = 'hd-chips';
+    chips.appendChild(chip('حديث اليوم', TODAY));
     chips.appendChild(chip('الكل', -1));
     BOOKS.forEach(function (b, i) { chips.appendChild(chip(b.ar.replace(/^(صحيح|سنن|موطأ) /, ''), i)); });
     wrap.appendChild(chips);
