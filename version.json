@@ -1,6 +1,6 @@
 {
-  "version": "3.1.5",
-  "versionCode": 38,
-  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.5/ward-3.1.5-public-2c463bbc.apk",
-  "notes": "إصلاح تحديد شيبس كتب الأحاديث."
+  "version": "3.1.6",
+  "versionCode": 39,
+  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.6/ward-3.1.6-public-54867d95.apk",
+  "notes": "خمس تخطيطات للويدجت حسب المقاس، مع تثبيت العدّاد في سطر واحد ومنع التداخل."
 }
