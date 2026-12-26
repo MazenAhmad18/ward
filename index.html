@@ -969,6 +969,39 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
 #tf-qari span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tf-play{flex:1}
 
+/* ---------- hadith library ---------- */
+.hd-wrap{padding:0 0 6px}
+.hd-search{display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:0 12px;height:42px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.hd-sic svg{width:17px;height:17px;color:var(--muted);display:block}
+.hd-in{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:inherit;font-size:13.5px;outline:none}
+.hd-in::placeholder{color:var(--muted)}
+.hd-chips{display:flex;gap:7px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.hd-chips::-webkit-scrollbar{display:none}
+.hd-chip{flex:none;height:31px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.hd-chip.on{background:rgba(217,182,121,.18);border-color:rgba(217,182,121,.45);color:var(--gold);font-weight:600}
+.hd-res{padding:0 16px}
+.hd-count{font-size:11.5px;color:var(--muted);margin:2px 2px 8px}
+.hd-card2{margin:0 0 10px !important;padding:12px 13px;cursor:pointer}
+.hd-today{border-color:rgba(217,182,121,.34)}
+.hd-lbl{font-size:11px;color:var(--gold);margin-bottom:6px;letter-spacing:.02em}
+.hd-tx{font-size:14px;line-height:1.95;color:#EFEAE0;text-align:justify}
+.hd-clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.hd-ref{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.hd-ref a{color:var(--gold);text-decoration:none;border-bottom:1px dotted rgba(217,182,121,.5);font-size:11px}
+.hd-note{font-size:12.5px;color:var(--muted);padding:14px 2px;line-height:1.9}
+.hd-more{display:block;width:100%;margin:6px 0 14px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#hd-sheet{position:absolute;inset:0;z-index:51;display:none}
+#hd-sheet.open{display:block}
+#hd-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#hd-sheet .sheet{transform:none;max-height:86vh;display:flex;flex-direction:column;padding:0 0 calc(var(--sab) + 10px)}
+.hd-s-h{padding:16px 18px 12px;font-size:14px;font-weight:600;text-align:center;color:var(--gold);border-bottom:1px solid var(--line);flex:none}
+.hd-s-b{flex:1;min-height:0;padding:14px 18px 8px}
+.hd-s-tx{font-family:'Ward Naskh',serif;font-size:1.1rem;line-height:2.15;color:#F3EFE6;text-align:justify}
+.hd-s-ref{margin:14px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
+.hd-foot{display:flex;gap:8px;padding:10px 14px 4px;flex:none}
+.hd-foot a,.hd-foot button{flex:1;display:flex;align-items:center;justify-content:center;height:40px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-size:12.5px;text-decoration:none;cursor:pointer}
+.hd-foot a{background:rgba(65,176,138,.18);border-color:rgba(65,176,138,.4)}
+
 </style>
 </head>
 <body>
@@ -1257,6 +1290,22 @@ body.fs-lg #ms-page{font-size:calc(1.52rem * var(--ms-scale,1))}
     <div class="sheet">
       <div class="sheet-h">اختار المدينة</div>
       <div class="scroll" id="city-list" style="max-height:56vh"></div>
+    </div>
+  </div>
+
+  <!-- ============ hadith sheet ============ -->
+  <div id="hd-sheet">
+    <div class="veil" id="hd-veil"></div>
+    <div class="sheet">
+      <div class="hd-s-h">الحديث</div>
+      <div class="scroll hd-s-b" id="hd-s-body">
+        <div class="hd-s-tx" id="hd-s-tx"></div>
+        <div class="hd-s-ref" id="hd-s-ref"></div>
+      </div>
+      <div class="hd-foot">
+        <a id="hd-s-open" href="#" target="_blank" rel="noopener">افتح على sunnah.com</a>
+        <button id="hd-s-copy">نسخ</button>
+      </div>
     </div>
   </div>
 
