@@ -4248,6 +4248,7 @@ function render(p, dir) {
 
   function chip(label, idx) {
     var b = mk('button', 'hd-chip' + (st.book === idx ? ' on' : ''));
+    b.dataset.i = String(idx);
     b.textContent = label;
     b.addEventListener('click', function () {
       st.book = idx;
@@ -4270,9 +4271,13 @@ function render(p, dir) {
   }
 
   function paintChips() {
+    /* 3.1.5: the highlight used to be derived from the chip's DOM position, and the
+       offset for the book chips was one short, so the active state landed on the
+       next chip (the one after it in RTL). Each chip now carries its own index. */
     var cs = document.querySelectorAll('#hd-chips .hd-chip');
     for (var i = 0; i < cs.length; i++) {
-      var idx = i === 0 ? TODAY : (i - 1 === 0 ? -1 : i - 1);
+      var idx = (cs[i].dataset && cs[i].dataset.i != null) ? +cs[i].dataset.i
+              : (i === 0 ? TODAY : (i === 1 ? -1 : i - 2));
       cs[i].classList.toggle('on', idx === st.book);
     }
   }
