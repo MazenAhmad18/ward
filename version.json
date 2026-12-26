@@ -1,6 +1,6 @@
 {
-  "version": "3.1.6",
-  "versionCode": 39,
-  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.6/ward-3.1.6-public-54867d95.apk",
-  "notes": "خمس تخطيطات للويدجت حسب المقاس، مع تثبيت العدّاد في سطر واحد ومنع التداخل."
+  "version": "3.1.7",
+  "versionCode": 40,
+  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.7/ward-3.1.7-public-c132a35e.apk",
+  "notes": "إصلاح تقطيع عمود القراء على الشاشات العريضة، وضبط توزيع الأعمدة حسب عرض الشاشة."
 }
