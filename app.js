@@ -1793,7 +1793,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
       var hb = mk('button', 'g-card ad-cat');
       hb.innerHTML = '<span class="g-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7.5h8M8 11h6"/></svg></span>' +
         '<span style="flex:1;min-width:0"><span class="t" style="display:block">حديث اليوم</span>' +
-        '<span class="m" style="display:block">من صحيح البخاري ومسلم</span></span>' +
+        '<span class="m" style="display:block">' + (W.hadithCount ? ar(W.hadithCount) + ' حديث في ٧ كتب' : 'من صحيح البخاري ومسلم') + '</span></span>' +
         '<span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>';
       hb.addEventListener('click', function () { openCat('hadith'); });
       box.appendChild(hb);
@@ -1854,6 +1854,8 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
       var foot = mk('div', 'empty-note');
       foot.innerHTML = '«وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَى فَادْعُوهُ بِهَا»';
       box.appendChild(foot);
+    } else if (W.hadithScreen) {
+      W.hadithScreen(box);
     } else {
       var list = D2.hadiths || [];
       var now = new Date();
@@ -3900,4 +3902,344 @@ function render(p, dir) {
   window.__wardRepeat = function (s, a, n) { repeat(s, a, n); };
 
   paint();
+})();
+
+/* ================= وَرْد 3.0 — مكتبة الأحاديث ================= */
+(function () {
+  'use strict';
+  var W = window.WARD3 = window.WARD3 || {};
+  var q = W.q, mk = W.mk, ar = W.ar;
+
+  var BOOKS = [
+    { id: 'bukhari', ar: 'صحيح البخاري', f: 'a', m: 'flat' },
+    { id: 'muslim', ar: 'صحيح مسلم', f: 'a', m: 'sec' },
+    { id: 'abudawud', ar: 'سنن أبي داود', f: 'b', m: 'flat' },
+    { id: 'tirmidhi', ar: 'سنن الترمذي', f: 'b', m: 'flat' },
+    { id: 'nasai', ar: 'سنن النسائي', f: 'b', m: 'flat' },
+    { id: 'ibnmajah', ar: 'سنن ابن ماجه', f: 'b', m: 'flat' },
+    { id: 'malik', ar: 'موطأ مالك', f: 'b', m: 'sec' }
+  ];
+  var TOTAL = 35982;
+
+  var FILES = { a: 'hadith-a.json', b: 'hadith-b.json' };
+  var load = { a: 0, b: 0 };          /* 0 = no, 1 = loading, 2 = ready, -1 = failed */
+  var rows = [];                       /* [gBook, num, refBook, text] */
+  var secs = {};                       /* gBook -> [ '', name, ... ] */
+  var norm = null;                     /* normalized search text, built on first search */
+  var byBook = {};                     /* gBook -> array of row refs */
+  var daily = null;
+  var st = { q: '', book: -1, shown: 24, hits: null, busy: false };
+
+  function bookIdx(id) { for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return i; return -1; }
+  function bk(i) { return BOOKS[i] || BOOKS[0]; }
+
+  /* ---------- normalisation (search only, never displayed) ---------- */
+  var TASH = /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g;
+  function normText(s) {
+    s = String(s || '').replace(TASH, '');
+    s = s.replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+         .replace(/\u0649/g, '\u064A')
+         .replace(/\u0629/g, '\u0647')
+         .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+         .replace(/[\u066B\u066C]/g, '')
+         .replace(/\s+/g, ' ');
+    return s.trim();
+  }
+
+  function money(n) { return ar(String(n)); }
+
+  /* ---------- loading ---------- */
+  function fetchFile(f) {
+    if (load[f]) return Promise.resolve(load[f] === 2);
+    load[f] = 1;
+    return fetch(FILES[f], { cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        var map = {};
+        (d.books || []).forEach(function (b, li) {
+          var gi = bookIdx(b.id);
+          if (gi < 0) return;
+          map[li] = gi;
+          if (d.secs && d.secs[li]) secs[gi] = d.secs[li];
+        });
+        (d.h || []).forEach(function (r) {
+          var gi = map[r[0]];
+          if (gi == null) return;
+          rows.push([gi, r[1], r[2], r[3]]);
+          (byBook[gi] = byBook[gi] || []).push(rows.length - 1);
+        });
+        load[f] = 2;
+        norm = null;
+        return true;
+      })
+      .catch(function () { load[f] = -1; return false; });
+  }
+
+  /* ---------- links ---------- */
+  function refOf(row) {
+    var b = bk(row[0]), n = row[1];
+    if (b.m === 'sec') {
+      var sn = (secs[row[0]] || [])[row[2]] || '';
+      return b.ar + (sn ? ' · ' + sn : '') + ' · ' + money(n);
+    }
+    return b.ar + ' · ' + money(n);
+  }
+  function urlOf(row) {
+    var b = bk(row[0]);
+    if (b.m === 'sec') return 'https://sunnah.com/' + b.id + '/' + (row[2] || 1) + '/' + row[1];
+    return 'https://sunnah.com/' + b.id + ':' + row[1];
+  }
+
+  /* ---------- search ---------- */
+  function pool() {
+    if (st.book >= 0) {
+      return (byBook[st.book] || []).map(function (i) { return i; });
+    }
+    var all = [];
+    for (var i = 0; i < rows.length; i++) all.push(i);
+    return all;
+  }
+  function search(qtext) {
+    var query = normText(qtext);
+    if (!query) return null;
+    var idxs = pool();
+    var digits = /^[0-9]+$/.test(query);
+    var out = [];
+    if (digits) {
+      var want = +query;
+      for (var i = 0; i < idxs.length; i++) {
+        if (rows[idxs[i]][1] === want) out.push(idxs[i]);
+        if (out.length >= 400) break;
+      }
+      return out;
+    }
+    if (!norm) {
+      norm = new Array(rows.length);
+      for (var j = 0; j < rows.length; j++) norm[j] = normText(rows[j][3]);
+    }
+    var words = query.split(' ').filter(Boolean).slice(0, 6);
+    for (var k = 0; k < idxs.length && out.length < 300; k++) {
+      var t = norm[idxs[k]], ok = true;
+      for (var w = 0; w < words.length; w++) {
+        if (t.indexOf(words[w]) < 0) { ok = false; break; }
+      }
+      if (ok) out.push(idxs[k]);
+    }
+    return out;
+  }
+
+  /* ---------- daily hadith ---------- */
+  function pickDaily() {
+    var a = [];
+    for (var i = 0; i < rows.length; i++) if (bk(rows[i][0]).f === 'a') a.push(i);
+    if (!a.length) return null;
+    var now = new Date();
+    var doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    var seed = doy * 37 + now.getFullYear();
+    return a[((seed % a.length) + a.length) % a.length];
+  }
+
+  /* ---------- rendering ---------- */
+  var host = null;
+
+  function card(row, big) {
+    var c = mk('div', 'g-card hd-card2' + (big ? ' hd-today' : ''));
+    if (big) {
+      var h = mk('div', 'hd-lbl');
+      h.textContent = 'حديث اليوم';
+      c.appendChild(h);
+    }
+    var t = mk('div', 'hd-tx' + (big ? '' : ' hd-clamp'));
+    t.textContent = row[3];
+    c.appendChild(t);
+    var f = mk('div', 'hd-ref');
+    var r = mk('span', '', refOf(row));
+    f.appendChild(r);
+    var a = mk('a', 'hd-link');
+    a.href = urlOf(row);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'sunnah.com';
+    a.setAttribute('aria-label', 'افتح الحديث على sunnah.com');
+    f.appendChild(a);
+    c.appendChild(f);
+    c.addEventListener('click', function (ev) {
+      if (ev.target.closest('a')) return;
+      openSheet(row);
+    });
+    return c;
+  }
+
+  function chip(label, idx) {
+    var b = mk('button', 'hd-chip' + (st.book === idx ? ' on' : ''));
+    b.textContent = label;
+    b.addEventListener('click', function () {
+      st.book = idx;
+      st.shown = 24;
+      st.q = q('#hd-q') ? q('#hd-q').value : '';
+      if (idx >= 0 && bk(idx).f === 'b' && load.b !== 2) {
+        renderBusy();
+        fetchFile('b').then(function () { render(); });
+        return;
+      }
+      render();
+    });
+    return b;
+  }
+
+  function renderBusy() {
+    var box = q('#hd-res');
+    if (!box) return;
+    box.innerHTML = '<div class="hd-note">بنجهّز المكتبة…</div>';
+  }
+
+  function render() {
+    if (!host) return;
+    var box = q('#hd-res');
+    if (!box) return;
+    box.innerHTML = '';
+    var all = st.book < 0 ? rows.length : (byBook[st.book] || []).length;
+    var head = mk('div', 'hd-count');
+    if (st.q) {
+      head.textContent = (st.hits ? ar(st.hits.length) : '٠') + ' نتيجة' +
+        (load.b === 2 ? '' : ' · لسه بندوّر في باقي المكتبة…');
+    } else {
+      head.textContent = ar(all) + ' حديث' + (st.book < 0 ? ' في ' + ar(BOOKS.length) + ' كتب' : '') +
+        (st.book < 0 && load.b === 1 ? ' · بنجهّز الباقي…' : '') +
+        (st.book < 0 && load.b === -1 ? ' · باقي الكتب محتاجة نت مرة واحدة' : '');
+    }
+    box.appendChild(head);
+
+    if (!st.q && st.book < 0 && daily != null) box.appendChild(card(rows[daily], true));
+
+    var idxs = st.q ? (st.hits || []) : pool();
+    if (!st.q) {
+      var start = 0, end = Math.min(idxs.length, st.shown);
+      for (var i = start; i < end; i++) box.appendChild(card(rows[idxs[i]], false));
+      if (idxs.length > st.shown) {
+        var more = mk('button', 'hd-more');
+        more.textContent = 'المزيد (' + ar(idxs.length - st.shown) + ')';
+        more.addEventListener('click', function () { st.shown += 24; render(); });
+        box.appendChild(more);
+      }
+    } else if (!idxs.length) {
+      var n = mk('div', 'hd-note');
+      n.textContent = 'مفيش نتائج للبحث ده. جرّب كلمة تانية أو رقم حديث.';
+      box.appendChild(n);
+    } else {
+      for (var j = 0; j < idxs.length; j++) box.appendChild(card(rows[idxs[j]], false));
+    }
+  }
+
+  function doSearch() {
+    var inp = q('#hd-q');
+    st.q = inp ? inp.value.trim() : '';
+    st.shown = 24;
+    if (!st.q) { st.hits = null; render(); return; }
+    if (load.a !== 2) {
+      renderBusy();
+      fetchFile('a').then(function () { st.hits = search(st.q); render(); });
+      return;
+    }
+    st.hits = search(st.q);
+    render();
+    if (st.book < 0 && load.b !== 2) {
+      fetchFile('b').then(function () { if (st.q) { st.hits = search(st.q); render(); } });
+    }
+  }
+
+  /* ---------- detail sheet ---------- */
+  function openSheet(row) {
+    var sh = q('#hd-sheet');
+    if (!sh) return;
+    q('#hd-s-tx').textContent = row[3];
+    q('#hd-s-ref').textContent = refOf(row);
+    var a = q('#hd-s-open');
+    a.href = urlOf(row);
+    q('#hd-sheet').dataset.i = rows.indexOf(row);
+    sh.classList.add('open');
+    q('#hd-s-body').scrollTop = 0;
+    sh.dataset.row = JSON.stringify([row[0], row[1], row[2]]);
+  }
+
+  function currentRow() {
+    var sh = q('#hd-sheet');
+    if (!sh || !sh.dataset.row) return null;
+    var k = JSON.parse(sh.dataset.row);
+    for (var i = 0; i < rows.length; i++) if (rows[i][0] === k[0] && rows[i][1] === k[1] && rows[i][2] === k[2]) return rows[i];
+    return null;
+  }
+
+  /* ---------- screen ---------- */
+  function screen(box) {
+    host = box;
+    box.innerHTML = '';
+    var wrap = mk('div', 'hd-wrap');
+
+    var srow = mk('div', 'hd-search');
+    var ic = mk('span', 'hd-sic');
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>';
+    srow.appendChild(ic);
+    var inp = mk('input', 'hd-in');
+    inp.id = 'hd-q';
+    inp.type = 'search';
+    inp.placeholder = 'دوّر بكلمة أو رقم حديث…';
+    inp.value = st.q;
+    inp.setAttribute('dir', 'rtl');
+    inp.addEventListener('input', function () {
+      clearTimeout(inp._t);
+      inp._t = setTimeout(doSearch, 220);
+    });
+    srow.appendChild(inp);
+    wrap.appendChild(srow);
+
+    var chips = mk('div', 'hd-chips');
+    chips.appendChild(chip('الكل', -1));
+    BOOKS.forEach(function (b, i) { chips.appendChild(chip(b.ar.replace(/^(صحيح|سنن|موطأ) /, ''), i)); });
+    wrap.appendChild(chips);
+
+    var res = mk('div', 'hd-res');
+    res.id = 'hd-res';
+    wrap.appendChild(res);
+    box.appendChild(wrap);
+
+    if (load.a === 2) {
+      daily = pickDaily();
+      render();
+      return;
+    }
+    renderBusy();
+    fetchFile('a').then(function (ok) {
+      if (!ok) {
+        var r = q('#hd-res');
+        if (r) r.innerHTML = '<div class="hd-note">مش قادرين نحمّل مكتبة الأحاديث. جرّب تفتح القسم تاني.</div>';
+        return;
+      }
+      daily = pickDaily();
+      render();
+      /* the rest of the library loads in the background so search covers every book */
+      setTimeout(function () {
+        if (load.b !== 0 || !host) return;
+        fetchFile('b').then(function () { daily = pickDaily(); if (host && !st.q) render(); });
+      }, 1400);
+    });
+  }
+
+  var hv = document.getElementById('hd-veil');
+  if (hv) hv.addEventListener('click', function () { var s = q('#hd-sheet'); if (s) s.classList.remove('open'); });
+  var hc = document.getElementById('hd-s-copy');
+  if (hc) hc.addEventListener('click', function () {
+    var r = currentRow();
+    if (!r) return;
+    var txt = r[3] + '\n\n' + refOf(r);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+    else { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); }
+    W.toast('اتنسخ الحديث');
+  });
+
+  W.hadithScreen = screen;
+  W.hadithCount = TOTAL;
+  W.hadithUrl = urlOf;
+  W.hadithRef = refOf;
+  W.hadithRows = function () { return rows.length; };
 })();
