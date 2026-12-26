@@ -3921,13 +3921,14 @@ function render(p, dir) {
   ];
   var TOTAL = 35982;
 
-  var FILES = { a: 'hadith-a.json', b: 'hadith-b.json' };
+  var FILES = { a: 'hadith-a.js', b: 'hadith-b.js' };
   var load = { a: 0, b: 0 };          /* 0 = no, 1 = loading, 2 = ready, -1 = failed */
   var rows = [];                       /* [gBook, num, refBook, text] */
   var secs = {};                       /* gBook -> [ '', name, ... ] */
   var norm = null;                     /* normalized search text, built on first search */
   var byBook = {};                     /* gBook -> array of row refs */
   var daily = null;
+  var diag = [];
   var st = { q: '', book: -1, shown: 24, hits: null, busy: false };
 
   function bookIdx(id) { for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return i; return -1; }
@@ -3949,11 +3950,68 @@ function render(p, dir) {
   function money(n) { return ar(String(n)); }
 
   /* ---------- loading ---------- */
+  /* the library ships as a script, not JSON: a <script> tag loads on file://,
+     http:// and the WebView asset origin alike, where fetch() does not. */
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function () { res(true); };
+      s.onerror = function () { rej(new Error('script ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  /* second route: read the same file as text and run it. XMLHttpRequest works on
+     file:// inside the APK (setAllowFileAccessFromFileURLs), where fetch() never does. */
+  function xhrRun(src) {
+    return new Promise(function (res, rej) {
+      try {
+        var x = new XMLHttpRequest();
+        x.open('GET', src, true);
+        x.timeout = 25000;
+        x.onload = function () {
+          if (x.status === 0 || x.status === 200) {
+            try { (0, eval)(x.responseText); res(true); } catch (e) { rej(e); }
+          } else rej(new Error('xhr ' + x.status));
+        };
+        x.onerror = function () { rej(new Error('xhr net')); };
+        x.ontimeout = function () { rej(new Error('xhr timeout')); };
+        x.send();
+      } catch (e) { rej(e); }
+    });
+  }
+
+  /* third route: fetch the text and run it */
+  function fetchRun(src) {
+    return fetch(src, { cache: 'force-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+      .then(function (txt) { (0, eval)(txt); return true; });
+  }
+
   function fetchFile(f) {
     if (load[f]) return Promise.resolve(load[f] === 2);
     load[f] = 1;
-    return fetch(FILES[f], { cache: 'force-cache' })
-      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    var src = FILES[f];
+    var routes = [
+      function () { return loadScript(src); },
+      function () { return xhrRun(src); },
+      function () { return fetchRun(src); }
+    ];
+    var i = 0;
+    function attempt() {
+      return routes[i++]().then(function () {
+        var d = (window.__WARD_HD || {})[f];
+        if (!d) throw new Error('empty ' + f);
+        return d;
+      }).catch(function (e) {
+        diag.push(f + ':' + (i) + ':' + ((e && e.message) || e));
+        if (i < routes.length) return attempt();
+        throw e;
+      });
+    }
+    return attempt()
       .then(function (d) {
         var map = {};
         (d.books || []).forEach(function (b, li) {
@@ -4212,7 +4270,8 @@ function render(p, dir) {
     fetchFile('a').then(function (ok) {
       if (!ok) {
         var r = q('#hd-res');
-        if (r) r.innerHTML = '<div class="hd-note">مش قادرين نحمّل مكتبة الأحاديث. جرّب تفتح القسم تاني.</div>';
+        if (r) r.innerHTML = '<div class="hd-note">مش قادرين نقرأ مكتبة الأحاديث من ملفات التطبيق.<br>' +
+          'كود المشكلة: ' + (diag.join(' | ') || 'unknown') + '</div>';
         return;
       }
       daily = pickDaily();
@@ -4242,4 +4301,5 @@ function render(p, dir) {
   W.hadithUrl = urlOf;
   W.hadithRef = refOf;
   W.hadithRows = function () { return rows.length; };
+  W.hadithDiag = function () { return diag.join(' | '); };
 })();
