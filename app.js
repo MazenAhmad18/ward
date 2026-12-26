@@ -2540,13 +2540,17 @@ function render(p, dir) {
   });
 
   /* ================= mushaf settings (font / theme / text) ================= */
-  var MS = { font: 100, theme: 'dark', test: false };
+  var MS = { font: 100, theme: 'auto', test: false };
 
   function loadMS() {
     try {
       var st = (ST && ST.set) || {};
       if (st.msFont) MS.font = +st.msFont;
-      if (st.msTheme) MS.theme = st.msTheme;
+      /* 3.1.4: 'auto' is the new default. Older builds only ever stored 'dark' as the
+         default (it never actually changed the paper), so an old plain 'dark' is read
+         as 'auto' once; after that the user's own pick is kept. */
+      if (st.msTheme && st.msThemeV2) MS.theme = st.msTheme;
+      else if (st.msTheme && st.msTheme !== 'dark') MS.theme = st.msTheme;
       MS.test = !!st.msTest;
     } catch (e) {}
   }
@@ -2555,6 +2559,7 @@ function render(p, dir) {
       ST.set = ST.set || {};
       ST.set.msFont = MS.font;
       ST.set.msTheme = MS.theme;
+      ST.set.msThemeV2 = 1;
       ST.set.msTest = MS.test;
       if (W.saveST) W.saveST();
     } catch (e) {}
@@ -2563,8 +2568,13 @@ function render(p, dir) {
     var p = q('#ms-page');
     if (p) {
       p.style.setProperty('--ms-scale', (MS.font / 100).toFixed(2));
-      p.classList.toggle('th-sepia', MS.theme === 'sepia');
-      p.classList.toggle('th-light', MS.theme === 'light');
+      var th = MS.theme;
+      if (th !== 'sepia' && th !== 'light' && th !== 'dark') {
+        th = (W.themeNow && W.themeNow() === 'light') ? 'light' : 'dark';
+      }
+      p.classList.toggle('th-sepia', th === 'sepia');
+      p.classList.toggle('th-light', th === 'light');
+      p.classList.toggle('th-dark', th === 'dark');
       p.classList.toggle('test', !!MS.test);
     }
     var chip = q('#ms-testchip');
@@ -2578,6 +2588,7 @@ function render(p, dir) {
     W.toast(MS.test ? 'وضع الاختبار: دوس على أي آية تظهرها' : 'النص رجع ظاهر');
   }
   W.msTest = setTest;
+  W.msApply = applyMS;
 
   function seg(k, cur, opts) {
     var h = '<div class="ms-seg" data-k="' + k + '">';
@@ -2594,12 +2605,13 @@ function render(p, dir) {
       '<div class="ms-row"><span class="ms-lbl">حجم الخط</span>' +
         seg('font', MS.font, [[90, 'صغير'], [100, 'متوسط'], [115, 'كبير']]) + '</div>' +
       '<div class="ms-row"><span class="ms-lbl">نمط الصفحة</span>' +
-        seg('theme', MS.theme, [['dark', 'داكن'], ['sepia', 'سيبيا'], ['light', 'فاتح']]) + '</div>' +
+        seg('theme', MS.theme, [['auto', 'تلقائي'], ['dark', 'داكن'], ['sepia', 'سيبيا'], ['light', 'فاتح']]) + '</div>' +
       '<div class="ms-row"><span class="ms-lbl">النص</span>' +
         '<button class="ms-wide" id="ms-sw-text">' +
         (MS.test ? 'النص مخفي · اضغط لإظهاره' : 'النص ظاهر · اضغط لإخفائه') + '</button></div>' +
       '<div class="ms-hint">وضع الاختبار بيخفي الآيات لحد ما تدوس على أي آية فتظهر لوحدها. ' +
-      'الزرار اللي فوق بيرجّع النص كله في أي وقت، وكذلك الشريط اللي فوق صفحة المصحف.</div>';
+      'الزرار اللي فوق بيرجّع النص كله في أي وقت، وكذلك الشريط اللي فوق صفحة المصحف. ' +
+      'نمط الصفحة بيلوّن الورق كله والنص والأرقام والإطار، و«تلقائي» بيتبع ثيم التطبيق.</div>';
   }
 
   function openMsSheet() {
@@ -3530,9 +3542,26 @@ function render(p, dir) {
     box.appendChild(b);
   }
   var mq = null;
+  /* 3.1.4: Android's WebView does not reliably expose the system dark setting through
+     prefers-color-scheme (it follows the app theme, not the device), so the native side
+     hands us the real value from Configuration.uiMode and pushes a change when the
+     device switches. The media query stays as the fallback for the web/PWA build. */
+  var sysNative = null;
+  function nativeSys() {
+    try {
+      if (window.WardApp && window.WardApp.sysTheme) {
+        var v = window.WardApp.sysTheme();
+        if (v === 'dark' || v === 'light') return v;
+      }
+    } catch (e) {}
+    return null;
+  }
+  sysNative = nativeSys();
   function resolvedTheme() {
     var t = ST.set.theme || 'auto';
     if (t === 'light' || t === 'dark') return t;
+    var n = sysNative || nativeSys();
+    if (n) return n;
     try { return (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
     catch (e) { return 'dark'; }
   }
@@ -3543,10 +3572,16 @@ function render(p, dir) {
       var m = document.querySelector('meta[name="theme-color"]');
       if (m) m.setAttribute('content', r === 'light' ? '#F7F3E9' : '#07100D');
       if (window.WardApp && window.WardApp.theme) { try { window.WardApp.theme(r); } catch (e) {} }
+      if (W.msApply) { try { W.msApply(); } catch (e) {} }
     } catch (e) {}
   }
   W.applyTheme = applyTheme;
   W.themeNow = resolvedTheme;
+  /* called from the Android side when Configuration.uiMode changes */
+  window.WardSysThemeChanged = function () {
+    sysNative = nativeSys();
+    if ((ST.set.theme || 'auto') === 'auto') applyTheme();
+  };
   try {
     mq = window.matchMedia('(prefers-color-scheme: light)');
     var onSys = function () { if ((ST.set.theme || 'auto') === 'auto') applyTheme(); };

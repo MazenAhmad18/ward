@@ -1214,6 +1214,94 @@ html[data-theme="light"] .tm-next .cd{color:#1E7A5B !important}
 html[data-theme="light"] .tm-row.on{background:rgba(138,106,30,.10) !important}
 html[data-theme="light"] .tm-row.on .h{color:#1E2E27 !important}
 
+/* ================= 3.1.4 — mushaf paper themes colour the whole page =================
+   The old rules coloured the ayah numbers only, because the app-level light theme kept
+   overriding the page background and the ink colours were almost identical. Each paper
+   theme now sets paper, ink, frame, surah band, basmala, numbers and the khatma text,
+   and outranks the app-theme mushaf rules. */
+
+html[data-theme] .ms-page.th-dark{
+  background:linear-gradient(180deg,#101B16,#0B1411) !important;
+  border-color:rgba(217,182,121,.20) !important;
+  color:#F3EFE6 !important;
+}
+html[data-theme] .ms-page.th-dark .basmala{color:#D9B679 !important}
+html[data-theme] .ms-page.th-dark .ms-sura{
+  background:rgba(217,182,121,.09) !important;border-color:rgba(217,182,121,.22) !important;color:#D9B679 !important;
+}
+html[data-theme] .ms-page.th-dark .ms-num,
+html[data-theme] .ms-page.th-dark .ms-num i{color:#D9B679 !important}
+html[data-theme] .ms-page.th-dark .ms-num i{
+  background:rgba(217,182,121,.08) !important;border-color:rgba(217,182,121,.35) !important;
+}
+html[data-theme] .ms-page.th-dark .kh-p{color:#F1EDE2 !important}
+html[data-theme] .ms-page.th-dark .kh-page .kh-title,
+html[data-theme] .ms-page.th-dark .kh-title,
+html[data-theme] .ms-page.th-dark .kh-src{color:#D9B679 !important}
+html[data-theme] .ms-page.th-dark.test .ms-ay.shown{color:#F3EFE6 !important;background:rgba(65,176,138,.14) !important}
+
+html[data-theme] .ms-page.th-light{
+  background:linear-gradient(180deg,#FFFDF6,#FBF4E6) !important;
+  border-color:rgba(20,45,35,.12) !important;
+  color:#1B2A24 !important;
+}
+html[data-theme] .ms-page.th-light .basmala{color:#14513C !important}
+html[data-theme] .ms-page.th-light .ms-sura{
+  background:rgba(20,60,45,.07) !important;border-color:rgba(20,60,45,.22) !important;color:#14513C !important;
+}
+html[data-theme] .ms-page.th-light .ms-num,
+html[data-theme] .ms-page.th-light .ms-num i{color:#14513C !important}
+html[data-theme] .ms-page.th-light .ms-num i{
+  background:rgba(20,60,45,.08) !important;border-color:rgba(20,60,45,.30) !important;
+}
+html[data-theme] .ms-page.th-light .kh-p{color:#1B2A24 !important}
+html[data-theme] .ms-page.th-light .kh-title,
+html[data-theme] .ms-page.th-light .kh-src{color:#14513C !important}
+html[data-theme] .ms-page.th-light.test .ms-ay.shown{color:#1B2A24 !important;background:rgba(30,122,91,.14) !important}
+
+html[data-theme] .ms-page.th-sepia{
+  background:linear-gradient(180deg,#F8EEDA,#EFDFC0) !important;
+  border-color:rgba(120,90,40,.38) !important;
+  color:#2B2417 !important;
+}
+html[data-theme] .ms-page.th-sepia .basmala{color:#6B4A15 !important}
+html[data-theme] .ms-page.th-sepia .ms-sura{
+  background:rgba(140,100,40,.14) !important;border-color:rgba(140,100,40,.36) !important;color:#6B4A15 !important;
+}
+html[data-theme] .ms-page.th-sepia .ms-num,
+html[data-theme] .ms-page.th-sepia .ms-num i{color:#6B4A15 !important}
+html[data-theme] .ms-page.th-sepia .ms-num i{
+  background:rgba(140,100,40,.16) !important;border-color:rgba(140,100,40,.42) !important;
+}
+html[data-theme] .ms-page.th-sepia .kh-p{color:#2B2417 !important}
+html[data-theme] .ms-page.th-sepia .kh-title,
+html[data-theme] .ms-page.th-sepia .kh-src{color:#6B4A15 !important}
+html[data-theme] .ms-page.th-sepia.test .ms-ay.shown{color:#2B2417 !important;background:rgba(140,100,40,.16) !important}
+
+/* the mushaf sheet's own segmented control in light mode */
+html[data-theme="light"] .ms-seg{background:rgba(20,45,35,.05);border-color:rgba(20,45,35,.14)}
+html[data-theme="light"] .ms-seg button.on{background:rgba(30,122,91,.18);color:#12332A;border-color:rgba(30,122,91,.4)}
+
+/* khatma page (605) inside each paper theme: note box and share button */
+html[data-theme] .ms-page.th-dark .kh-note{
+  color:#C3D0C9 !important;background:rgba(255,255,255,.05) !important;border-color:rgba(217,182,121,.20) !important;
+}
+html[data-theme] .ms-page.th-dark .kh-foot button{
+  color:#EAF3EE !important;background:rgba(65,176,138,.20) !important;border-color:rgba(65,176,138,.45) !important;
+}
+html[data-theme] .ms-page.th-light .kh-note{
+  color:#41544B !important;background:rgba(20,45,35,.045) !important;border-color:rgba(20,45,35,.14) !important;
+}
+html[data-theme] .ms-page.th-light .kh-foot button{
+  color:#12332A !important;background:rgba(30,122,91,.14) !important;border-color:rgba(30,122,91,.4) !important;
+}
+html[data-theme] .ms-page.th-sepia .kh-note{
+  color:#5A4526 !important;background:rgba(140,100,40,.09) !important;border-color:rgba(140,100,40,.30) !important;
+}
+html[data-theme] .ms-page.th-sepia .kh-foot button{
+  color:#3A2E12 !important;background:rgba(140,100,40,.16) !important;border-color:rgba(140,100,40,.42) !important;
+}
+
 </style>
 </head>
 <body>
