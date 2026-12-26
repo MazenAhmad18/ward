@@ -1,7 +1,7 @@
 {
- "version": "3.1.6",
+ "version": "3.1.7",
  "shellVersion": "3.0.10",
- "generatedAt": "2026-12-26T16:32:37.506Z",
+ "generatedAt": "2026-12-26T17:19:18.413Z",
  "files": [
   {
    "path": "app.js",
@@ -45,8 +45,8 @@
   },
   {
    "path": "index.html",
-   "size": 257062,
-   "sha256": "3136abe8bb9e346cc22ea8c760802a9f2b89d41ff4414d708b6eb180e1f9dddd"
+   "size": 257413,
+   "sha256": "f21cf46beb2581392aa5aa678dcad31de3733ba62c7aba3a3193d6b3fd2dd584"
   },
   {
    "path": "manifest.webmanifest",
@@ -56,7 +56,7 @@
   {
    "path": "sw.js",
    "size": 2328,
-   "sha256": "ca367ef80bffbc3d6ecd1178b93f470a6cc36f0aa5d1495d15a08708a7e78ea0"
+   "sha256": "89ef70d622b7da7c6e832419d3d8fd31c472e5b3deb2fb4c7db85356c95de671"
   }
  ]
 }

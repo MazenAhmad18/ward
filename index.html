@@ -110,7 +110,7 @@ input{font:inherit}
 .sec-head span{font-size:11.5px;color:var(--muted2)}
 
 .rec{
-  width:100%;display:flex;align-items:center;gap:13px;padding:11px 12px;margin-bottom:9px;
+  width:100%;min-width:0;display:flex;align-items:center;gap:13px;padding:11px 12px;margin-bottom:9px;
   border-radius:18px;border:1px solid var(--line);text-align:right;
   background:linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.008));
   transition:transform .15s var(--ease), border-color .2s, background .2s;
@@ -345,8 +345,8 @@ input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 8px rgba(217,182
 #sheet.open .sheet,#rsheet.open .sheet,#dsheet.open .sheet{transform:none}
 .grab{width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);margin:2px auto 14px}
 .sheet h3{margin:0 0 14px;font-size:15px;font-weight:500;text-align:center}
-.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#rate-opts{grid-template-columns:repeat(2,1fr)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rate-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 #rate-opts .opt{direction:ltr;font-variant-numeric:tabular-nums;font-size:14.5px;height:50px}
 #rate-opts .opt.on{background:linear-gradient(160deg,#F4E4C6,#DCC08C);border-color:transparent;color:#0A1A14;font-weight:500}
 .opt{height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:13px;color:var(--txt);transition:all .16s}
@@ -412,9 +412,9 @@ input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 8px rgba(217,182
   .pad{padding:0}
   #lib-scroll,#surah-scroll{padding-left:clamp(18px,5vw,72px);padding-right:clamp(18px,5vw,72px)}
   .lib-head,.rec-head{padding-left:clamp(18px,5vw,72px);padding-right:clamp(18px,5vw,72px)}
-  #rec-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #rec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .rec{margin-bottom:0}
-  #surah-list{display:grid;grid-template-columns:1fr 1fr}
+  #surah-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .p-head{padding-left:clamp(18px,5vw,72px);padding-right:clamp(18px,5vw,72px)}
   .p-title h1{font-size:32px}
   .p-text{font-size:1.95rem;line-height:2.35;padding:20px clamp(24px,7vw,140px) 34px}
@@ -424,13 +424,17 @@ input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 8px rgba(217,182
 }
 @media (min-width:1100px){
   .p-text{max-width:1100px;margin:0 auto;width:100%}
-  #rec-list{grid-template-columns:1fr 1fr 1fr}
-  #surah-list{grid-template-columns:1fr 1fr 1fr}
-  #surah-list{grid-template-columns:1fr 1fr 1fr}
+  #rec-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #surah-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* three columns inside the 820px column: trim the card so the names still fit */
+  #rec-list .rec{gap:10px;padding:10px}
+  #rec-list .av{width:42px;height:42px;border-radius:13px;font-size:14px}
+  #rec-list .rec-name{font-size:14px}
+  #rec-list .rec-chev{width:16px;height:16px}
   .p-text{font-size:2.15rem;padding:24px clamp(40px,10vw,200px) 40px}
 }
 @media (min-width:1240px){
-  #surah-list{grid-template-columns:repeat(4,1fr)}
+  #surah-list{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (orientation:landscape) and (max-height:560px){
   .p-head{padding-top:calc(var(--sat) + 4px)}
@@ -690,7 +694,7 @@ body.fs-lg .zk-t{font-size:1.48rem}
 }
 
 /* ---------- names of Allah ---------- */
-.nm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:6px}
+.nm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:6px}
 .nm-chip{
   display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;
   border-radius:14px;border:1px solid rgba(217,182,121,.18);
@@ -699,7 +703,7 @@ body.fs-lg .zk-t{font-size:1.48rem}
 }
 .nm-i{font-size:9px;color:var(--muted2);font-variant-numeric:tabular-nums}
 .nm-t{font-family:'Ward Naskh',serif;font-size:1.02rem;color:#EFE9DC;text-align:center;line-height:1.5}
-@media (max-width:359px){.nm-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:359px){.nm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hd-card{border-color:rgba(217,182,121,.28)}
 
 /* ---------- ayah action bar ---------- */
