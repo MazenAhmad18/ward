@@ -1,6 +1,6 @@
 {
-  "version": "3.1.7",
-  "versionCode": 40,
-  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.7/ward-3.1.7-public-c132a35e.apk",
-  "notes": "إصلاح تقطيع عمود القراء على الشاشات العريضة، وضبط توزيع الأعمدة حسب عرض الشاشة."
+  "version": "3.1.8",
+  "versionCode": 41,
+  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.8/ward-3.1.8-public-943deaf9.apk",
+  "notes": "إصلاح فجوة الصوت بين الآيات."
 }
