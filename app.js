@@ -264,11 +264,34 @@ function getBuf(rec,s,a){
       TRIMST.ok++; TRIMST.last={s:s,a:a,start:+o.start.toFixed(2),end:+o.end.toFixed(2),dur:+buf.duration.toFixed(2)};
       if(S.rec){ var tail=Math.max(0,buf.duration-o.end); if(tail>0.05){ (RTAIL[S.rec.id]=RTAIL[S.rec.id]||[]).push(tail); if(RTAIL[S.rec.id].length>24) RTAIL[S.rec.id].shift(); } }
       trimSave();
-      var ks=Object.keys(BUFS); if(ks.length>8){ delete BUFS[ks[0]]; }
+      /* BUFS holds the decoded buffer; keeping the promise too would pin every
+         decoded ayah of the surah in memory for the whole session. */
+      delete BUFP[k];
+      var ks=Object.keys(BUFS); if(ks.length>12){ delete BUFS[ks[0]]; }
       return o;
     })
     .catch(function(e){ TRIMST.fail++; delete BUFP[k]; throw e; });
   return BUFP[k];
+}
+/* Lookahead prefetch. The scheduler can only place the next ayah on the
+   timeline once its file is downloaded AND decoded; doing that at the moment
+   it is needed costs 2-4s on a weak connection, and the player goes silent for
+   that long. So we fetch+decode the next ayahs as soon as the current one is
+   scheduled, and they are ready in BUFS when their turn comes. */
+var PREFN=2;
+function prefetchFrom(a){
+  try{
+    if(!WA.on||!S.rec||!S.surah) return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false) return;
+    var rec=S.rec, s=S.surah, total=SURAHS[s-1].ayahs;
+    for(var k=1;k<=PREFN;k++){
+      var n=a+k;
+      if(n>total) break;
+      var key=trimKey(rec,s,n);
+      if(BUFS[key]||BUFP[key]) continue;
+      getBuf(rec,s,n).catch(function(){});
+    }
+  }catch(e){}
 }
 function waStopAll(){
   WA.sched.forEach(function(x){ try{ x.node.stop(); }catch(e){} });
@@ -308,6 +331,7 @@ function waLoad(s,a,opt){
     if(gen!==WA.gen) return;
     WA.on=true;
     WA.cur={node:null,s:s,a:a,t0:0,t1:0,start:o.start,end:o.end,off:WA._pos};
+    prefetchFrom(a);
     if(opt.play) return waResume();
     setPlaying(false); onTime(WA);
   }).catch(function(e){
@@ -328,6 +352,7 @@ function waResume(){
   waSchedule(S.surah,S.ayah,waCtx().currentTime+0.06,from).then(function(x){
     if(!x||gen!==WA.gen) return;
     WA.cur=x; WA._paused=false; setPlaying(true); waTick();
+    prefetchFrom(S.ayah);
   });
 }
 function waPause(){
@@ -374,18 +399,21 @@ function waTick(){
         if(S.ayah!==seg.a){ S.ayah=seg.a; highlight(); renderPlayerHeader(); renderMini(); updateMeta(); nativeMedia(true); }
       }
       var last=WA.sched[WA.sched.length-1];
-      if(seg && last && last===seg){
-        var total=SURAHS[S.surah-1].ayahs;
-        if(last.a<total && WA.pending!==last.a+1 && (last.t1-now)<1.6){
-          WA.pending=last.a+1;
-          waSchedule(S.surah,last.a+1,last.t1,0);
-        }
+      var total=SURAHS[S.surah-1].ayahs;
+      /* Keep the next ayah queued on the timeline well before the current one
+         ends; its buffer is normally already decoded thanks to prefetchFrom().
+         If a schedule fails we clear the latch so the next tick retries, and
+         if we are already past the end we start immediately (catch-up). */
+      if(last && last.a<total && WA.pending!==last.a+1 && (last.t1-now)<3.5){
+        WA.pending=last.a+1;
+        (function(want,when){
+          waSchedule(S.surah,want,when,0).then(function(x){
+            if(!x){ WA.pending=0; return; }
+            prefetchFrom(want);
+          },function(){ WA.pending=0; });
+        })(last.a+1,Math.max(last.t1,now+0.02));
       }
-      if(last && now>last.t1+0.03){
-        var tot=SURAHS[S.surah-1].ayahs;
-        if(last.a>=tot){ finishSurah(); }
-        return;
-      }
+      if(last && now>last.t1+0.03 && last.a>=total){ finishSurah(); return; }
       onTime(WA);
     }catch(e){}
   },120);
@@ -976,13 +1004,16 @@ function setSpeed(v){
   S.speed=v; DB.speed=v; save();
   A.forEach(function(e){ e.playbackRate=v; e.defaultPlaybackRate=v; });
   if(WA.on){
-    var was=!WA.paused, seg=WA.cur;
+    /* WA.paused is a read-only getter: assigning to it threw a TypeError in
+       strict mode, which killed playback the moment the speed changed. */
+    var was=!WA._paused, seg=WA.cur;
     var pos=seg?Math.max(0,(WA.ctx.currentTime-seg.t0)*WA.rate+seg.off):0;
     WA.rate=v; var gen=++WA.gen;
-    waStopAll(); WA.paused=true;
+    waStopAll(); WA._paused=true;
     waSchedule(S.surah,S.ayah,waCtx().currentTime+0.05,pos).then(function(x){
       if(!x||gen!==WA.gen) return;
-      WA.cur=x; if(was){ WA.paused=false; setPlaying(true); } waTick();
+      WA.cur=x; if(was){ WA._paused=false; setPlaying(true); } waTick();
+      prefetchFrom(S.ayah);
     });
   }
   $$('#rate-opts .opt').forEach(function(b){ b.classList.toggle('on',parseFloat(b.dataset.v)===v); });

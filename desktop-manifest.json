@@ -1,12 +1,12 @@
 {
- "version": "3.1.7",
+ "version": "3.1.8",
  "shellVersion": "3.0.10",
- "generatedAt": "2026-12-26T17:19:18.413Z",
+ "generatedAt": "2026-12-28T13:15:07.063Z",
  "files": [
   {
    "path": "app.js",
-   "size": 3923377,
-   "sha256": "b077f8ebbd5605f208482d1c9dc9342f4a3523f72d3b172265c6bbc6f7387377"
+   "size": 3924993,
+   "sha256": "94161fe2bc75107d83be81d760bd52513f805433f64408a37023df4768038b5b"
   },
   {
    "path": "hadith-a.js",
@@ -56,7 +56,7 @@
   {
    "path": "sw.js",
    "size": 2328,
-   "sha256": "89ef70d622b7da7c6e832419d3d8fd31c472e5b3deb2fb4c7db85356c95de671"
+   "sha256": "a856a10db4180f31aad16fb2807fec47b865c1fa29d93577d74d2c81387540a5"
   }
  ]
 }
