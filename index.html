@@ -1306,6 +1306,22 @@ html[data-theme] .ms-page.th-sepia .kh-foot button{
   color:#3A2E12 !important;background:rgba(140,100,40,.16) !important;border-color:rgba(140,100,40,.42) !important;
 }
 
+/* ================= hover: bottom-nav icons light up under the pointer (desktop) ================= */
+.nav-b{transition:color .2s,background .2s,box-shadow .2s}
+.nav-b svg{transition:transform .18s var(--ease),filter .18s var(--ease)}
+@media (hover:hover) and (pointer:fine){
+  html #nav .nav-b:hover{
+    color:var(--gold);
+    background:rgba(217,182,121,.07);
+    box-shadow:inset 0 0 0 1px rgba(217,182,121,.32);
+  }
+  html #nav .nav-b:hover svg{transform:translateY(-1.5px) scale(1.08);filter:drop-shadow(0 0 7px rgba(217,182,121,.75))}
+  html #nav .nav-b.on:hover{background:rgba(217,182,121,.19);box-shadow:inset 0 0 0 1px rgba(217,182,121,.50)}
+  html[data-theme="light"] #nav .nav-b:hover{background:rgba(138,106,30,.06);box-shadow:inset 0 0 0 1px rgba(138,106,30,.30)}
+  html[data-theme="light"] #nav .nav-b:hover svg{filter:drop-shadow(0 0 7px rgba(138,106,30,.45))}
+  html[data-theme="light"] #nav .nav-b.on:hover{background:rgba(138,106,30,.19);box-shadow:inset 0 0 0 1px rgba(138,106,30,.50)}
+}
+
 </style>
 </head>
 <body>
