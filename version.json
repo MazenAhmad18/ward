@@ -1,6 +1,6 @@
 {
-  "version": "3.1.8",
-  "versionCode": 41,
-  "apk_url": "https://github.com/MazenAhmad18/ward/releases/download/v3.1.8/ward-3.1.8-public-943deaf9.apk",
-  "notes": "إصلاح فجوة الصوت بين الآيات."
+  "version": "3.1.9",
+  "versionCode": 42,
+  "apk_url": "https://mazenahmad18.github.io/ward/ward-3.1.9-public.apk",
+  "notes": "تفعيل الأذان تلقائيًا وتحسين جدولة التنبيهات ومنع تكرار الأذان."
 }

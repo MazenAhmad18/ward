@@ -1692,7 +1692,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     set: {
       adhkarM: false, adhkarMAt: '06:30',
       adhkarE: false, adhkarEAt: '18:30',
-      adhan: false, adhanPre: true,
+      adhan: true, adhanPre: true,
       ayahDay: false, kahf: false, fasting: false,
       haptic: true, fs: 'md', method: 'egypt', adhkarInTasbih: false,
       theme: 'auto'
@@ -1722,6 +1722,18 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
   }
   W.ST = ST; W.saveST = saveST; W.loadST = loadST;
   loadST();
+  /* 3.1.9: the adhan is on by default now. An install that already saved its
+     settings carries adhan:false from before the switch existed and would never
+     see the new default, so turn it on once. The marker lives outside ST.set on
+     purpose: it records that the one-time flip happened, so turning the adhan
+     off afterwards stays off. */
+  try {
+    if (!localStorage.getItem('ward.adhanOn')) {
+      ST.set.adhan = true;
+      localStorage.setItem('ward.adhanOn', '1');
+      saveST();
+    }
+  } catch (e) {}
 
   /* ---------- nav ---------- */
   var TABS = { quran: 'lib', mushaf: 'mushaf', adhkar: 'adhkar', times: 'times' };
@@ -3661,6 +3673,11 @@ function render(p, dir) {
 
   /* ================= reminders ================= */
   var REMOTE = window.WARD_ADHAN_URL || '';
+  /* How far ahead the native alarms are planned. Android caps an app at 500
+     pending alarms, so 21 days x (5 adhan + 5 pre) + the daily reminders stays
+     under it. Past this the native side chains each alarm to the next one on its
+     own, so the adhan keeps firing even if he never opens the app. */
+  var PRAYER_DAYS = 21;
 
   function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 
@@ -3670,9 +3687,9 @@ function render(p, dir) {
     var now = Date.now();
     var p = place();
 
-    /* prayer + adhan alarms for the next 7 days */
+    /* prayer + adhan alarms for the next PRAYER_DAYS days */
     if (ST.set.adhan || ST.set.adhanPre) {
-      for (var d = 0; d < 7; d++) {
+      for (var d = 0; d < PRAYER_DAYS; d++) {
         var day = new Date(dayStart(new Date()).getTime() + d * 86400000);
         var t = timesFor(day);
         ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
@@ -3680,9 +3697,9 @@ function render(p, dir) {
           var at = day.getTime() + Math.round(t[k] * 3600000);
           if (at <= now + 30000) return;
           if (ST.set.adhan) {
-            items.push({ id: 'adhan:' + d + ':' + k, at: at, title: 'حان الآن وقت صلاة ' + nm, body: p.n + ' · ' + hhmm(t[k]), kind: 'adhan', adhan: true });
+            items.push({ id: 'adhan:' + d + ':' + k, at: at, title: 'حان الآن وقت صلاة ' + nm, body: p.n + ' · ' + hhmm(t[k]), kind: 'adhan', adhan: true, prayer: k, chain: true });
           } else if (ST.set.adhanPre) {
-            items.push({ id: 'adhan:' + d + ':' + k, at: at, title: 'حان الآن وقت صلاة ' + nm, body: p.n + ' · ' + hhmm(t[k]), kind: 'prayer' });
+            items.push({ id: 'adhan:' + d + ':' + k, at: at, title: 'حان الآن وقت صلاة ' + nm, body: p.n + ' · ' + hhmm(t[k]), kind: 'prayer', prayer: k, chain: true });
           }
           if (ST.set.adhanPre && at - 600000 > now + 30000) {
             items.push({ id: 'pre:' + d + ':' + k, at: at - 600000, title: 'قبل الأذان ١٠ دقايق', body: nm + ' بعد ١٠ دقايق · ' + hhmm(t[k]), kind: 'prayer' });
@@ -3695,7 +3712,7 @@ function render(p, dir) {
     function daily(id, on, hhmmStr, title, body, kind) {
       if (!on) return;
       var parts = (hhmmStr || '06:30').split(':');
-      for (var d = 0; d < 7; d++) {
+      for (var d = 0; d < PRAYER_DAYS; d++) {
         var day = new Date(dayStart(new Date()).getTime() + d * 86400000);
         day.setHours(+parts[0] || 6, +parts[1] || 30, 0, 0);
         if (day.getTime() <= now + 30000) continue;
@@ -3784,7 +3801,7 @@ function render(p, dir) {
       if (!(window.WardApp && window.WardApp.widgets)) return;
       var keys = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
       var days = [], hours = null;
-      for (var d = 0; d < 7; d++) {
+      for (var d = 0; d < PRAYER_DAYS; d++) {
         var day = new Date(dayStart(new Date()).getTime() + d * 86400000);
         var t = timesFor(day);
         if (!hours) hours = keys.map(function (k) { return t[k]; });

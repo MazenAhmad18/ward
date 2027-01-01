@@ -1,62 +1,62 @@
 {
- "version": "3.1.9",
- "shellVersion": "3.0.10",
- "generatedAt": "2027-01-01T15:46:10.000Z",
- "files": [
-  {
-   "path": "app.js",
-   "size": 3924993,
-   "sha256": "94161fe2bc75107d83be81d760bd52513f805433f64408a37023df4768038b5b"
-  },
-  {
-   "path": "hadith-a.js",
-   "size": 16390943,
-   "sha256": "8348d1ae0cea1d0a66481ac1359bc1459f25f9de1c908afb8354c9cf709fe244"
-  },
-  {
-   "path": "hadith-a.json",
-   "size": 16390882,
-   "sha256": "6ef9b9311597182679692299ea86010c428cf470437f4eb137bdeec44800f10c"
-  },
-  {
-   "path": "hadith-b.js",
-   "size": 21705720,
-   "sha256": "c7a18c5c0d2cced55e2d2da01ec79e5ab23950880c4783810c3f2c3c88e6ee54"
-  },
-  {
-   "path": "hadith-b.json",
-   "size": 21705659,
-   "sha256": "de3e4668717c66359cfd98027fb2c55702b6a3446290e945e3fdbaff1f251606"
-  },
-  {
-   "path": "icon-180.png",
-   "size": 28197,
-   "sha256": "1606e5fbb07a4515a71a7c798ff4be9e8f9f42a73a76003c77f43657bc8ed8eb"
-  },
-  {
-   "path": "icon-192.png",
-   "size": 31821,
-   "sha256": "cf26e795495d09a3997734724f0c839fb546112733046fd946978db458fd163c"
-  },
-  {
-   "path": "icon-512.png",
-   "size": 191009,
-   "sha256": "08b799dc45d68e193fb79ad161b0bf5e928704efce340a17999a0bce4aaf9bb8"
-  },
-  {
-   "path": "index.html",
-   "size": 258424,
-   "sha256": "01ec655e17f88a493b11bca4b224da6dc065e8201e33be67a0b2a08d137bf8c2"
-  },
-  {
-   "path": "manifest.webmanifest",
-   "size": 650,
-   "sha256": "a29453f9b9ef761108eb00186a308404327658a804216dbd7f45ed18971242db"
-  },
-  {
-   "path": "sw.js",
-   "size": 2328,
-   "sha256": "a856a10db4180f31aad16fb2807fec47b865c1fa29d93577d74d2c81387540a5"
-  }
- ]
+  "version": "3.1.9",
+  "shellVersion": "3.0.10",
+  "generatedAt": "2027-01-01T18:07:19.969Z",
+  "files": [
+    {
+      "path": "app.js",
+      "size": 3925939,
+      "sha256": "78576b7bb07d5fb28f84f4144478acebcde1c35372161c72439f841921306052"
+    },
+    {
+      "path": "hadith-a.js",
+      "size": 16390943,
+      "sha256": "8348d1ae0cea1d0a66481ac1359bc1459f25f9de1c908afb8354c9cf709fe244"
+    },
+    {
+      "path": "hadith-a.json",
+      "size": 16390882,
+      "sha256": "6ef9b9311597182679692299ea86010c428cf470437f4eb137bdeec44800f10c"
+    },
+    {
+      "path": "hadith-b.js",
+      "size": 21705720,
+      "sha256": "c7a18c5c0d2cced55e2d2da01ec79e5ab23950880c4783810c3f2c3c88e6ee54"
+    },
+    {
+      "path": "hadith-b.json",
+      "size": 21705659,
+      "sha256": "de3e4668717c66359cfd98027fb2c55702b6a3446290e945e3fdbaff1f251606"
+    },
+    {
+      "path": "icon-180.png",
+      "size": 28197,
+      "sha256": "1606e5fbb07a4515a71a7c798ff4be9e8f9f42a73a76003c77f43657bc8ed8eb"
+    },
+    {
+      "path": "icon-192.png",
+      "size": 31821,
+      "sha256": "cf26e795495d09a3997734724f0c839fb546112733046fd946978db458fd163c"
+    },
+    {
+      "path": "icon-512.png",
+      "size": 191009,
+      "sha256": "08b799dc45d68e193fb79ad161b0bf5e928704efce340a17999a0bce4aaf9bb8"
+    },
+    {
+      "path": "index.html",
+      "size": 258424,
+      "sha256": "01ec655e17f88a493b11bca4b224da6dc065e8201e33be67a0b2a08d137bf8c2"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "size": 650,
+      "sha256": "a29453f9b9ef761108eb00186a308404327658a804216dbd7f45ed18971242db"
+    },
+    {
+      "path": "sw.js",
+      "size": 2328,
+      "sha256": "b6b85fed3120390eeb4ec45810eab2a6efcdfe9019999a9dae3dfd921184b0d2"
+    }
+  ]
 }
