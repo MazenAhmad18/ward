@@ -1,12 +1,12 @@
 {
-  "version": "3.1.9",
+  "version": "3.2.0",
   "shellVersion": "3.0.10",
-  "generatedAt": "2027-01-01T18:07:19.969Z",
+  "generatedAt": "2027-01-01T18:58:50.408Z",
   "files": [
     {
       "path": "app.js",
-      "size": 3925939,
-      "sha256": "78576b7bb07d5fb28f84f4144478acebcde1c35372161c72439f841921306052"
+      "size": 3926010,
+      "sha256": "05410ca04ae47fe77805c5840561247041286894c5e034e9ab336786bd9a9a9f"
     },
     {
       "path": "hadith-a.js",
@@ -45,8 +45,8 @@
     },
     {
       "path": "index.html",
-      "size": 258424,
-      "sha256": "01ec655e17f88a493b11bca4b224da6dc065e8201e33be67a0b2a08d137bf8c2"
+      "size": 295499,
+      "sha256": "0f31154fe68b6f12ea7741dbdfcf8b861d336a863779fc1d856527da603b8085"
     },
     {
       "path": "manifest.webmanifest",
@@ -56,7 +56,7 @@
     {
       "path": "sw.js",
       "size": 2328,
-      "sha256": "b6b85fed3120390eeb4ec45810eab2a6efcdfe9019999a9dae3dfd921184b0d2"
+      "sha256": "d40cda677284fe75a9cbbb68b2aac8f18eb750024da509c4dbba9efff0f5724f"
     }
   ]
 }

@@ -2298,8 +2298,8 @@ function render(p, dir) {
          not to every page that happens to start inside the surah */
       if (it.a === 1) {
         lastS = it.s;
+        html += '<span class="ms-sura"><i class="ms-fl"></i><b class="ms-nm">' + suraTitle(it.s) + '</b><i class="ms-fl ms-fl-r"></i></span>';
         if (it.s !== 1 && it.s !== 9) html += '<span class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>';
-        html += '<span class="ms-sura">' + suraTitle(it.s) + '</span>';
       }
       html += '<span class="ms-ay" data-s="' + it.s + '" data-a="' + it.a + '">' + it.t + '</span>' +
         '<span class="ms-num"><i>' + ar(it.a) + '</i></span> ';
