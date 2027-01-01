@@ -2078,10 +2078,15 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
       var v = b.dataset.t;
       var cur = tbCur();
       if (v === 'custom') {
-        var s = prompt('الهدف المخصص (رقم)', String(tbTarget(cur.id)));
-        var n = parseInt(s, 10);
-        if (!n || n < 1 || n > 100000) return;
-        ST.tgt[cur.id] = n;
+        var cur0 = cur;
+        W.wdAsk('الهدف المخصص', { value: tbTarget(cur0.id), numeric: true, sub: 'اكتب عدد التسبيحات (١ – ١٠٠٠٠٠)' }, function (s) {
+          var n = parseInt(s, 10);
+          if (!n || n < 1 || n > 100000) return;
+          ST.tgt[cur0.id] = n;
+          saveST();
+          paintTasbih();
+        });
+        return;
       } else {
         ST.tgt[cur.id] = parseInt(v, 10);
       }
@@ -2897,6 +2902,159 @@ function render(p, dir) {
   var mk = W.mk, ar = W.ar, ST = W.ST, save = W.saveST, buzz = W.buzz;
   var CITIES = D.cities || [];
 
+  /* ================= themed dialog (3.2.2) =================
+     prompt() and <select> open Android's own white system windows, which ignore
+     the app's theme. Everything below draws in the app's own sheet look. */
+  var WD = null;
+  function wdRoot() {
+    if (WD && document.body.contains(WD)) return WD;
+    var el = mk('div'); el.id = 'wd-sheet';
+    var veil = mk('div', 'veil');
+    var body = mk('div', 'sheet'); body.id = 'wd-body';
+    el.appendChild(veil); el.appendChild(body);
+    (q('#app') || document.body).appendChild(el);
+    veil.addEventListener('click', wdClose);
+    WD = el; return el;
+  }
+  function wdClose() { if (WD) WD.classList.remove('open'); }
+  function wdOpen(title, sub, build) {
+    var root = wdRoot(), body = q('#wd-body', root);
+    body.innerHTML = '';
+    var h = mk('div', 'wd-h'); h.textContent = title; body.appendChild(h);
+    if (sub) { var s = mk('div', 'wd-sub'); s.textContent = sub; body.appendChild(s); }
+    build(body);
+    root.classList.add('open');
+    return body;
+  }
+  var WARD_D = '٠١٢٣٤٥٦٧٨٩';
+  function toAr(v) { return String(v).replace(/[0-9]/g, function (d) { return WARD_D.charAt(+d); }); }
+  function toLat(v) { return String(v).replace(/[\u0660-\u0669]/g, function (d) { return String(WARD_D.indexOf(d)); }); }
+  function wdTick() {
+    var NS = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'wd-tick');
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2.6'); s.setAttribute('stroke-linecap', 'round');
+    s.setAttribute('stroke-linejoin', 'round');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M20 6 9 17l-5-5'); s.appendChild(p);
+    return s;
+  }
+  function wdFoot(body, okLabel, onOk) {
+    var f = mk('div', 'wd-foot');
+    var c = mk('button', 'wd-btn'); c.type = 'button'; c.textContent = 'إلغاء';
+    c.addEventListener('click', wdClose);
+    var k = mk('button', 'wd-btn pri'); k.type = 'button'; k.textContent = okLabel || 'تم';
+    k.addEventListener('click', onOk);
+    f.appendChild(c); f.appendChild(k); body.appendChild(f);
+  }
+  /* a list of choices, the current one marked */
+  function wdList(title, items, current, onPick) {
+    wdOpen(title, '', function (body) {
+      var list = mk('div', 'wd-list');
+      items.forEach(function (it) {
+        var b = mk('button', 'wd-row' + (it.value === current ? ' on' : ''));
+        b.type = 'button';
+        var t = mk('span', 'wd-lbl'); t.textContent = it.label; b.appendChild(t);
+        b.appendChild(wdTick());
+        b.addEventListener('click', function () { wdClose(); onPick(it.value); });
+        list.appendChild(b);
+      });
+      body.appendChild(list);
+    });
+  }
+  /* a number entry */
+  function wdAsk(title, opts, onOk) {
+    opts = opts || {};
+    wdOpen(title, opts.sub || '', function (body) {
+      var inp = mk('input', 'wd-in');
+      inp.type = opts.numeric ? 'tel' : 'text';
+      if (opts.numeric) inp.setAttribute('inputmode', 'numeric');
+      /* the app writes its numbers in Arabic-Indic digits; the phone's keypad
+         types Latin ones, so the field shows Arabic-Indic and converts back */
+      inp.value = opts.value == null ? '' : (opts.numeric ? toAr(opts.value) : String(opts.value));
+      inp.setAttribute('aria-label', title);
+      if (opts.numeric) inp.addEventListener('input', function () {
+        var v = toAr(inp.value);
+        if (v !== inp.value) {
+          inp.value = v;
+          try { inp.setSelectionRange(v.length, v.length); } catch (e) {}
+        }
+      });
+      body.appendChild(inp);
+      wdFoot(body, opts.ok || 'تم', function () {
+        var v = opts.numeric ? toLat(inp.value) : inp.value;
+        wdClose(); onOk(v);
+      });
+      setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 90);
+    });
+  }
+  /* hour / minute / ص-م picker */
+  function wdTime(title, cur, onOk) {
+    var p = (cur || '06:30').split(':');
+    var h24 = +p[0]; if (!(h24 >= 0 && h24 < 24)) h24 = 6;
+    var mi = +p[1] || 0;
+    var st = { h: h24 % 12 || 12, pm: h24 >= 12, m: Math.min(59, Math.max(0, mi)) };
+    wdOpen(title, '', function (body) {
+      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+      function grid(vals, isOn, onPick, fmt) {
+        var g = mk('div', 'wd-grid'), btns = [];
+        vals.forEach(function (v) {
+          var c = mk('button', 'wd-chip' + (isOn(v) ? ' on' : ''));
+          c.type = 'button'; c.textContent = fmt ? fmt(v) : ar(v);
+          c.addEventListener('click', function () {
+            btns.forEach(function (b) { b.classList.toggle('on', b === c); });
+            onPick(v);
+          });
+          btns.push(c); g.appendChild(c);
+        });
+        return g;
+      }
+      /* two boxes with a colon: hour on the right, minute on the left; tapping a
+         box types that number (Arabic-Indic on screen) */
+      var row = mk('div', 'wd-clock');
+      var hIn = mk('input', 'wd-in wd-clock-in');
+      hIn.type = 'tel'; hIn.setAttribute('inputmode', 'numeric'); hIn.setAttribute('aria-label', 'الساعة');
+      hIn.value = ar(st.h);
+      var sep = mk('div', 'wd-clock-sep'); sep.textContent = ':';
+      var mIn = mk('input', 'wd-in wd-clock-in');
+      mIn.type = 'tel'; mIn.setAttribute('inputmode', 'numeric'); mIn.setAttribute('aria-label', 'الدقيقة');
+      mIn.value = ar(pad2(st.m));
+      function typed(inp, max) {
+        inp.addEventListener('input', function () {
+          var v = toAr(inp.value).replace(/[^\u0660-\u0669]/g, '');
+          if (v.length > max) v = v.slice(0, max);
+          if (v !== inp.value) {
+            inp.value = v;
+            try { inp.setSelectionRange(v.length, v.length); } catch (e) {}
+          }
+        });
+        inp.addEventListener('focus', function () { try { inp.select(); } catch (e) {} });
+      }
+      typed(hIn, 2); typed(mIn, 2);
+      row.appendChild(hIn); row.appendChild(sep); row.appendChild(mIn);
+      body.appendChild(row);
+      var ap = mk('div', 'wd-seg'), bAM = mk('button', 'wd-seg-b' + (!st.pm ? ' on' : '')),
+          bPM = mk('button', 'wd-seg-b' + (st.pm ? ' on' : ''));
+      bAM.type = bPM.type = 'button';
+      bAM.textContent = 'ص'; bPM.textContent = 'م';
+      bAM.addEventListener('click', function () { st.pm = false; bAM.classList.add('on'); bPM.classList.remove('on'); });
+      bPM.addEventListener('click', function () { st.pm = true; bPM.classList.add('on'); bAM.classList.remove('on'); });
+      ap.appendChild(bAM); ap.appendChild(bPM); body.appendChild(ap);
+      wdFoot(body, 'تم', function () {
+        var hv = parseInt(toLat(hIn.value), 10);
+        var mv = parseInt(toLat(mIn.value), 10);
+        var h12 = isNaN(hv) ? st.h : Math.max(1, Math.min(12, hv));
+        var mm = isNaN(mv) ? st.m : Math.max(0, Math.min(59, mv));
+        var hh = (h12 % 12) + (st.pm ? 12 : 0);
+        wdClose();
+        onOk(pad2(hh) + ':' + pad2(mm));
+      });
+    });
+  }
+  W.wdList = wdList; W.wdAsk = wdAsk; W.wdTime = wdTime; W.wdClose = wdClose;
+
+
   /* ================= prayer times (offline, PrayTimes method) ================= */
   var D2R = Math.PI / 180, R2D = 180 / Math.PI;
   function sin(d) { return Math.sin(d * D2R); }
@@ -3487,22 +3645,23 @@ function render(p, dir) {
         return;
       }
       if (s.kind === 'method') {
-        var sel = mk('select', 'time-in');
-        sel.style.width = '150px';
-        Object.keys(METHODS).forEach(function (k) {
-          var o = mk('option');
-          o.value = k;
-          o.textContent = METHODS[k].name;
-          if (ST.set.method === k) o.selected = true;
-          sel.appendChild(o);
+        var mv = mk('button', 'set-val');
+        mv.type = 'button';
+        function paintMethod() {
+          mv.innerHTML = '';
+          var t = mk('span', 'v'); t.textContent = (METHODS[ST.set.method] || METHODS.egypt).name;
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          mv.appendChild(t); mv.appendChild(ch);
+        }
+        paintMethod();
+        mv.addEventListener('click', function () {
+          var items = Object.keys(METHODS).map(function (k) { return { value: k, label: METHODS[k].name }; });
+          wdList('طريقة حساب المواقيت', items, ST.set.method, function (v) {
+            ST.set.method = v;
+            save(); paintMethod(); paintTimes(); planReminders();
+          });
         });
-        sel.addEventListener('change', function () {
-          ST.set.method = sel.value;
-          save();
-          paintTimes();
-          planReminders();
-        });
-        row.appendChild(sel);
+        row.appendChild(mv);
         card.appendChild(row);
         box.appendChild(card);
         return;
@@ -3520,42 +3679,26 @@ function render(p, dir) {
       if (s.time) {
         var trow = mk('div', 'set-row');
         trow.innerHTML = '<div class="n" style="font-size:12.5px;color:var(--muted)">الوقت</div>';
-        var wrap = mk('div', 'tp');
-        var cur = (ST.set[s.time] || '06:30').split(':');
-        var h24 = +cur[0] || 6, mi = +cur[1] || 0;
-        var pm = h24 >= 12;
-        var h12 = h24 % 12; if (h12 === 0) h12 = 12;
-
-        var sh = mk('select');
-        for (var hh = 1; hh <= 12; hh++) {
-          var o = mk('option'); o.value = hh; o.textContent = ar(hh);
-          if (hh === h12) o.selected = true;
-          sh.appendChild(o);
+        var tv = mk('button', 'set-val');
+        tv.type = 'button';
+        function paintClock() {
+          var cur = (ST.set[s.time] || '06:30').split(':');
+          var h24 = +cur[0] || 0, mm = +cur[1] || 0;
+          var h12 = h24 % 12; if (!h12) h12 = 12;
+          tv.innerHTML = '';
+          var t = mk('span', 'v');
+          t.textContent = ar(h12) + ':' + ar(mm < 10 ? '0' + mm : mm) + ' ' + (h24 >= 12 ? 'م' : 'ص');
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          tv.appendChild(t); tv.appendChild(ch);
         }
-        var sm = mk('select');
-        for (var mm = 0; mm < 60; mm += 5) {
-          var o2 = mk('option'); o2.value = mm; o2.textContent = ar(mm < 10 ? '0' + mm : mm);
-          if (mm === mi) o2.selected = true;
-          sm.appendChild(o2);
-        }
-        var sap = mk('button', 'ampm');
-        sap.textContent = pm ? 'م' : 'ص';
-        function commit() {
-          var h = +sh.value % 12 + (sap.textContent === 'م' ? 12 : 0);
-          ST.set[s.time] = (h < 10 ? '0' + h : h) + ':' + (sm.value < 10 ? '0' + sm.value : sm.value);
-          save();
-          planReminders();
-        }
-        sh.addEventListener('change', commit);
-        sm.addEventListener('change', commit);
-        sap.addEventListener('click', function () {
-          sap.textContent = sap.textContent === 'م' ? 'ص' : 'م';
-          commit();
+        paintClock();
+        tv.addEventListener('click', function () {
+          wdTime('وقت ' + s.t, ST.set[s.time] || '06:30', function (v) {
+            ST.set[s.time] = v;
+            save(); paintClock(); planReminders();
+          });
         });
-        wrap.appendChild(sh);
-        wrap.appendChild(sm);
-        wrap.appendChild(sap);
-        trow.appendChild(wrap);
+        trow.appendChild(tv);
         card.appendChild(trow);
       }
       box.appendChild(card);

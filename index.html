@@ -1322,6 +1322,65 @@ html[data-theme] .ms-page.th-sepia .kh-foot button{
   html[data-theme="light"] #nav .nav-b.on:hover{background:rgba(138,106,30,.19);box-shadow:inset 0 0 0 1px rgba(138,106,30,.50)}
 }
 
+/* ---------- themed dialog (3.2.2): in-app prompt / picker ---------- */
+#wd-sheet{position:absolute;inset:0;z-index:60;display:none}
+#wd-sheet.open{display:block}
+#wd-sheet .veil{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#wd-sheet .sheet{padding:4px 0 calc(var(--sab) + 20px)}
+#wd-sheet.open .sheet{transform:none}
+#wd-sheet .wd-h{padding:16px 18px 6px;font-size:15px;font-weight:600;text-align:center;color:var(--txt)}
+#wd-sheet .wd-sub{padding:0 22px 8px;font-size:12px;color:var(--muted2);text-align:center;line-height:1.7}
+#wd-sheet .wd-list{max-height:52vh;overflow:auto}
+#wd-sheet .wd-row{
+  display:flex;align-items:center;gap:10px;width:100%;padding:15px 18px;border:0;
+  background:none;color:var(--txt);font:inherit;font-size:13.5px;text-align:start;
+  border-bottom:1px solid var(--line);cursor:pointer;
+}
+#wd-sheet .wd-row:last-child{border-bottom:0}
+#wd-sheet .wd-lbl{flex:1;min-width:0}
+#wd-sheet .wd-row.on{color:var(--gold);font-weight:600}
+#wd-sheet .wd-tick{width:17px;height:17px;flex:none;opacity:0;color:var(--gold)}
+#wd-sheet .wd-row.on .wd-tick{opacity:1}
+#wd-sheet .wd-in{
+  display:block;width:calc(100% - 40px);margin:10px 20px 6px;padding:14px;
+  border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  font:inherit;font-size:20px;text-align:center;letter-spacing:.06em;
+}
+#wd-sheet .wd-in-s{margin:6px 0 0;font-size:22px}
+#wd-sheet .wd-in:focus{outline:none;border-color:rgba(217,182,121,.55);box-shadow:0 0 0 3px rgba(217,182,121,.13)}
+#wd-sheet .wd-lbl2{padding:12px 20px 6px;font-size:11.5px;color:var(--muted2)}
+#wd-sheet .wd-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:0 18px}
+#wd-sheet .wd-chip{
+  padding:11px 0;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);font:inherit;font-size:13.5px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;
+}
+#wd-sheet .wd-chip.on{background:rgba(217,182,121,.16);border-color:rgba(217,182,121,.5);color:var(--gold);font-weight:600}
+#wd-sheet .wd-clock{display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 20px 8px}
+#wd-sheet .wd-clock-in{width:104px;margin:0;padding:14px 0;font-size:30px;font-weight:600;letter-spacing:.04em}
+#wd-sheet .wd-clock-sep{font-size:30px;line-height:1;color:var(--muted2);font-weight:600}
+#wd-sheet .wd-seg{display:flex;gap:7px;padding:12px 18px 2px}
+#wd-sheet .wd-seg-b{
+  flex:1;padding:11px 0;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);font:inherit;font-size:13.5px;cursor:pointer;
+}
+#wd-sheet .wd-seg-b.on{background:rgba(217,182,121,.16);border-color:rgba(217,182,121,.5);color:var(--gold);font-weight:600}
+#wd-sheet .wd-foot{display:flex;gap:10px;padding:16px 18px 2px}
+#wd-sheet .wd-btn{
+  flex:1;padding:14px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+  color:var(--txt);font:inherit;font-size:14px;cursor:pointer;
+}
+#wd-sheet .wd-btn.pri{background:rgba(65,176,138,.2);border-color:rgba(65,176,138,.45);font-weight:600}
+.set-val{
+  margin-inline-start:auto;display:flex;align-items:center;gap:7px;padding:8px 12px;
+  border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--txt);
+  font:inherit;font-size:12.5px;max-width:62%;cursor:pointer;
+}
+.set-val .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-val .chev{color:var(--muted2);flex:none}
+html[data-theme="light"] #wd-sheet .wd-chip.on,
+html[data-theme="light"] #wd-sheet .wd-seg-b.on{background:rgba(138,106,30,.13);border-color:rgba(138,106,30,.42);color:#6E5414}
+html[data-theme="light"] #wd-sheet .wd-btn.pri{background:rgba(30,122,91,.13);border-color:rgba(30,122,91,.42)}
+
 </style>
 <style id="ms-ornaments">
 /* ===== Ward: mushaf ornaments (ayah rosettes + surah header) ===== */
