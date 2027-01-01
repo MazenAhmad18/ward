@@ -1686,6 +1686,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     tb: 'subhan',     /* current tasbih dhikr */
     qari: 'alafasy',   /* reciter for ayah audio */
     bm: null,         /* bookmark {s,a,p} */
+    wird: null,       /* daily wird {day,pages[],streak,best,met,lastMet} */
     page: 1,          /* mushaf page */
     city: -1,         /* index into CITIES, -1 = auto/location */
     loc: null,        /* {la,lo} from geolocation */
@@ -1695,7 +1696,11 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
       adhan: true, adhanPre: true,
       ayahDay: false, kahf: false, fasting: false,
       haptic: true, fs: 'md', method: 'egypt', adhkarInTasbih: false,
-      theme: 'auto'
+      theme: 'auto',
+      wirdGoal: 2, wirdRem: false, wirdAt: '20:00',
+      postAdhkar: false, postDelay: 10,
+      salawat: false, salawatEvery: 60, salawatFrom: 0, salawatTo: 6,
+      wirdOn: true, qsOn: true
     }
   };
   function loadST() {
@@ -1710,6 +1715,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
         if (o.tb) ST.tb = o.tb;
         if (o.qari) ST.qari = o.qari;
         if (o.bm) ST.bm = o.bm;
+        if (o.wird) ST.wird = o.wird;
         if (o.page) ST.page = o.page;
         if (typeof o.city === 'number') ST.city = o.city;
         if (o.loc) ST.loc = o.loc;
@@ -1757,6 +1763,14 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     if (push !== false) { try { history.pushState({ tab: name }, ''); } catch (e) {} }
   }
   W.setTab = setTab;
+  W.openAdhkarCat = function (id) { openCat(id); };
+  /* a notification can ask for a screen: "adhkar:prayer" opens the post-salam adhkar */
+  window.__wardOpenAdhkar = function (cat) {
+    try {
+      setTab('adhkar');
+      openCat(cat || 'prayer');
+    } catch (e) {}
+  };
 
   /* hide/show a screen without touching the player engine */
   function show(id) {
@@ -2293,6 +2307,8 @@ function render(p, dir) {
     p = Math.max(1, Math.min(N + 1, p));
     curPage = p;
     ST.page = p; W.saveST();
+    /* a page the reader actually opened counts toward the daily wird */
+    if (!isKh && W.wirdPage) { try { W.wirdPage(p); } catch (e) {} }
     var isKh = p > N;
     var list = isKh ? [] : ayahsBetween(PAGES[p - 1], PAGES[p]);
     var html = isKh ? khatmaHtml() : '';
@@ -2307,7 +2323,7 @@ function render(p, dir) {
         if (it.s !== 1 && it.s !== 9) html += '<span class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>';
       }
       html += '<span class="ms-ay" data-s="' + it.s + '" data-a="' + it.a + '">' + it.t + '</span>' +
-        '<span class="ms-num"><i>' + ar(it.a) + '</i></span> ';
+        ' <span class="ms-num"><i>' + ar(it.a) + '</i></span> ';
     }
     var page = q('#ms-page');
     page.className = 'ms-page' + (isKh ? ' kh-page' : '');
@@ -2343,6 +2359,187 @@ function render(p, dir) {
     if (boundSeen && !isKh) showBound(p); else boundSeen = true;
   }
   W.mushafRender = render;
+  W.mushafPageOf = pageOf;
+
+  /* ---------- تكرار نطاق آيات ----------
+     he taps an ayah, picks «نطاق», taps the last ayah, and the app loops that
+     stretch of the page the number of times he chose. */
+  var rngStart = null;   /* {s,a} waiting for the closing ayah */
+  var rngRun = null;     /* {list, n, rep, i, stop} while it is playing */
+
+  function rangeList(s1, a1, s2, a2) {
+    var T = window.__wardTEXT || [];
+    var out = [];
+    var s = s1, i = a1, guard = 0;
+    while (guard++ < 8000) {
+      var row = T[s - 1];
+      if (!row) break;
+      if (row[i - 1] != null) out.push({ s: s, a: i });
+      if (s === s2 && i === a2) break;
+      i++;
+      if (i > row.length) { s++; i = 1; }
+      if (s > 114) break;
+    }
+    return out;
+  }
+
+  function ayEl(s, a) {
+    return document.querySelector('#ms-page .ms-ay[data-s="' + s + '"][data-a="' + a + '"]');
+  }
+  function clearRng() {
+    qa('.ms-ay.rng-s, .ms-ay.rng-p').forEach(function (e) {
+      e.classList.remove('rng-s', 'rng-p');
+    });
+  }
+
+  var chip = null;
+  function showChip(html, onStop) {
+    if (!chip) {
+      chip = mk('div', 'rng-chip');
+      chip.id = 'rng-chip';
+      (q('#scr-mushaf') || q('#app')).appendChild(chip);
+    }
+    chip.innerHTML = html + (onStop ? '<button class="rng-stop" type="button">إيقاف</button>' : '');
+    chip.classList.add('show');
+    var b = chip.querySelector('.rng-stop');
+    if (b) b.addEventListener('click', function (ev) { ev.stopPropagation(); onStop(); });
+  }
+  function hideChip() {
+    if (chip) chip.classList.remove('show');
+  }
+
+  function cancelRange(quiet) {
+    rngStart = null;
+    clearRng();
+    hideChip();
+    if (!quiet) W.toast('اتلغى تحديد النطاق');
+  }
+
+  function startRange(s, a) {
+    if (rngRun) stopRange(true);
+    rngStart = { s: s, a: a };
+    clearRng();
+    var e = ayEl(s, a);
+    if (e) e.classList.add('rng-s');
+    showChip('<span>اختار آخر آية في النطاق</span>', function () { cancelRange(); });
+    hideBar();
+  }
+
+  function finishRange(s2, a2) {
+    var st = rngStart;
+    rngStart = null;
+    clearRng();
+    hideChip();
+    if (!st) return;
+    var list = rangeList(st.s, st.a, s2, a2);
+    if (!list.length) { W.toast('النطاق مش مظبوط'); return; }
+    if (list.length === 1) { W.toast('اختار نطاق من آيتين أو أكتر'); return; }
+    var from = list[0], to = list[list.length - 1];
+    var title = suraTitle(from.s);
+    var label = (from.s === to.s)
+      ? title + ' · من ' + ar(from.a) + ' لـ ' + ar(to.a)
+      : suraTitle(from.s) + ' ' + ar(from.a) + ' ← ' + suraTitle(to.s) + ' ' + ar(to.a);
+    if (!W.wdOpen) { return; }
+    W.wdOpen('تكرار نطاق آيات', label + ' · ' + ar(list.length) + ' آيات', function (body) {
+      var sel = 3, chips = [];
+      var g = mk('div', 'wd-grid');
+      [2, 3, 5, 10].forEach(function (n) {
+        var c = mk('button', 'wd-chip' + (n === sel ? ' on' : ''));
+        c.type = 'button';
+        c.textContent = '×' + ar(n);
+        c.addEventListener('click', function () {
+          sel = n;
+          chips.forEach(function (x) { x.classList.toggle('on', x === c); });
+        });
+        chips.push(c); g.appendChild(c);
+      });
+      body.appendChild(g);
+      var hint = mk('div', 'wd-sub');
+      hint.textContent = 'هيتقرا النطاق كامل ' + ar(sel) + ' مرات ورا بعض.';
+      body.appendChild(hint);
+      W.wdFoot(body, 'ابدأ', function () {
+        W.wdClose();
+        playRange(list, sel);
+      });
+      chips[1].classList.add('on');
+      hint.textContent = 'هيتقرا النطاق كامل ' + ar(3) + ' مرات ورا بعض.';
+      chips.forEach(function (x) {
+        x.addEventListener('click', function () {
+          hint.textContent = 'هيتقرا النطاق كامل ' + ar(sel) + ' مرات ورا بعض.';
+        });
+      });
+    });
+  }
+
+  function stopRange(quiet) {
+    if (rngRun) {
+      rngRun.stop = true;
+      rngRun = null;
+    }
+    clearRng();
+    hideChip();
+    if (!quiet) W.toast('اتوقف التكرار');
+  }
+  W.stopRange = stopRange;
+
+  function playRange(list, n) {
+    stopRange(true);
+    var run = { list: list, n: n, rep: 1, i: 0, stop: false };
+    rngRun = run;
+    var from = list[0], to = list[list.length - 1];
+
+    function paint() {
+      var cur = list[run.i];
+      var pg = pageOf(cur.s, cur.a);
+      if (pg !== curPage) render(pg, 0);
+      qa('.ms-ay.rng-p').forEach(function (e) { e.classList.remove('rng-p'); });
+      var e2 = ayEl(cur.s, cur.a);
+      if (e2) {
+        e2.classList.add('rng-p');
+        try { e2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+      }
+      showChip('<span>تكرار ' + ar(from.a) + '–' + ar(to.a) + ' · جولة ' + ar(run.rep) + ' من ' + ar(n) +
+               ' · آية ' + ar(run.i + 1) + ' من ' + ar(list.length) + '</span>',
+               function () { stopRange(); });
+    }
+
+    function next() {
+      if (run.stop || rngRun !== run) return;
+      if (run.i >= list.length) {
+        run.rep++; run.i = 0;
+        if (run.rep > n) {
+          rngRun = null;
+          clearRng();
+          showChip('<span>خلص التكرار · ' + ar(n) + ' مرات</span>', function () { hideChip(); });
+          setTimeout(function () { if (!rngRun) hideChip(); }, 2600);
+          W.toast('خلص تكرار النطاق');
+          return;
+        }
+      }
+      paint();
+      var cur = list[run.i];
+      var done = false;
+      function step() {
+        if (done) return;
+        done = true;
+        run.i++;
+        setTimeout(next, 320);
+      }
+      try {
+        if (window.loadAyah) window.loadAyah(cur.s, cur.a, { play: true });
+      } catch (err) {}
+      var el = null;
+      try { el = window.curEl ? window.curEl() : null; } catch (err) {}
+      if (el) {
+        el.addEventListener('ended', step, { once: true });
+        var d = isFinite(el.duration) && el.duration > 0 ? el.duration * 1000 : 6000;
+        setTimeout(step, Math.min(60000, Math.max(4000, d + 1200)));
+      } else {
+        setTimeout(step, 4000);
+      }
+    }
+    next();
+  }
 
   /* ---------- interaction ---------- */
   var pageEl = q('#ms-page');
@@ -2351,6 +2548,7 @@ function render(p, dir) {
       var a = ev.target.closest('.ms-ay');
       if (!a) return;
       var s = +a.dataset.s, n = +a.dataset.a;
+      if (rngStart) { finishRange(s, n); return; }
       qaHl();
       a.classList.add('hl');
       if (pageEl.classList.contains('test')) { a.classList.toggle('shown'); return; }
@@ -2409,6 +2607,9 @@ function render(p, dir) {
       shareAyah(s, a);
       hideBar();
     });
+    btn(r2, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H5v16h2M17 4h2v16h-2"/></svg>', 'تكرار نطاق', function () {
+      startRange(s, a);
+    }, 'ay-rng');
     [3, 5, 10].forEach(function (n) {
       btn(r2, '<span class="ay-n" dir="ltr">\u00d7' + ar(n) + '</span>', 'تكرار ' + n, function () {
         if (window.__wardRepeat) window.__wardRepeat(s, a, n);
@@ -2939,6 +3140,9 @@ function render(p, dir) {
     WD = el; return el;
   }
   function wdClose() { if (WD) WD.classList.remove('open'); }
+  W.wdOpen = function (t, sub, build) { return wdOpen(t, sub, build); };
+  W.wdFoot = function (b, ok, fn) { return wdFoot(b, ok, fn); };
+  W.wdClose = wdClose;
   function wdOpen(title, sub, build) {
     var root = wdRoot(), body = q('#wd-body', root);
     body.innerHTML = '';
@@ -3567,9 +3771,17 @@ function render(p, dir) {
 
   /* ================= settings ================= */
   var SETS = [
+    { sec: 'الورد اليومي' },
+    { k: 'wirdOn', t: 'كارت الورد اليومي', d: 'بيظهر في الشاشة الرئيسية' },
+    { k: 'wirdGoal', t: 'الهدف اليومي', d: 'كام صفحة في اليوم', kind: 'goal' },
+    { k: 'wirdRem', t: 'تذكير الورد', d: 'إشعار لو لسه موصلتش الهدف', time: 'wirdAt' },
     { sec: 'الأذكار' },
     { k: 'adhkarM', t: 'تذكير أذكار الصباح', d: 'إشعار يومي', time: 'adhkarMAt' },
     { k: 'adhkarE', t: 'تذكير أذكار المساء', d: 'إشعار يومي', time: 'adhkarEAt' },
+    { k: 'postAdhkar', t: 'أذكار بعد الصلاة', d: 'إشعار بعد كل صلاة', delay: 'postDelay' },
+    { sec: 'الصلاة على النبي ﷺ' },
+    { k: 'salawat', t: 'تذكير الصلاة على النبي', d: 'تنبيه بيتكرر خلال اليوم', every: 'salawatEvery' },
+    { k: 'salawatQuiet', t: 'نافذة صامتة', d: 'مش هيجيلك تنبيه في الوقت ده', kind: 'quiet' },
     { sec: 'الصلاة والأذان' },
     { k: 'adhan', t: 'الأذان', d: 'تشغيل الأذان وقت الصلاة' },
     { k: 'adhanPre', t: 'تنبيه قبل الأذان ١٠ دقايق' },
@@ -3578,6 +3790,7 @@ function render(p, dir) {
     { k: 'kahf', t: 'تذكير سورة الكهف', d: 'كل يوم جمعة' },
     { k: 'fasting', t: 'تذكير صيام الاثنين والخميس والأيام البيض' },
     { k: 'qari', t: 'القارئ', d: 'اللي بيقرأ الآية بصوته', kind: 'reciter' },
+    { k: 'qsOn', t: 'البحث في القرآن', d: 'زر البحث في الشاشة الرئيسية' },
     { sec: 'السبحة' },
     { k: 'haptic', t: 'اهتزاز خفيف عند العدّ' },
     { sec: 'العرض' },
@@ -3585,6 +3798,53 @@ function render(p, dir) {
     { k: 'theme', t: 'المظهر', d: 'دارك أو فاتح أو حسب النظام', kind: 'theme' },
     { k: 'method', t: 'طريقة حساب المواقيت', kind: 'method' }
   ];
+
+  /* the daily goal: four common picks, or any number from ١ to ٦٠ */
+  function pickGoal(done) {
+    var cur = parseInt(W.wirdGoal ? W.wirdGoal() : 2, 10);
+    if (!(cur >= 1)) cur = 2;
+    if (cur > 60) cur = 60;
+    wdOpen('الهدف اليومي', 'كام صفحة تحب تخلصها كل يوم؟', function (body) {
+      var sel = cur;
+      var g = mk('div', 'wd-grid'), chips = [];
+      var step = null;
+      function mark() {
+        chips.forEach(function (c) {
+          c.classList.toggle('on', c.dataset.v ? +c.dataset.v === sel : [1, 2, 4, 8].indexOf(sel) < 0);
+        });
+        if (step) step.querySelector('span').textContent = ar(sel);
+      }
+      [1, 2, 4, 8].forEach(function (v) {
+        var c = mk('button', 'wd-chip');
+        c.type = 'button'; c.dataset.v = v; c.textContent = ar(v);
+        c.addEventListener('click', function () { sel = v; mark(); });
+        chips.push(c); g.appendChild(c);
+      });
+      var cst = mk('button', 'wd-chip');
+      cst.type = 'button'; cst.textContent = 'مخصص';
+      cst.addEventListener('click', function () { mark(); });
+      chips.push(cst); g.appendChild(cst);
+      body.appendChild(g);
+      step = mk('div', 'wird-step');
+      step.innerHTML = '<button data-d="-1">−</button><span>' + ar(cur) + '</span><button data-d="1">+</button>';
+      step.querySelector('[data-d="-1"]').addEventListener('click', function () {
+        sel = Math.max(1, (sel || cur) - 1); cst.classList.add('on'); mark();
+      });
+      step.querySelector('[data-d="1"]').addEventListener('click', function () {
+        sel = Math.min(60, (sel || cur) + 1); cst.classList.add('on'); mark();
+      });
+      body.appendChild(step);
+      var hint = mk('div', 'wd-sub');
+      hint.textContent = 'الصفحة اللي بتفتحها في المصحف بتتحسب لوحدها.';
+      body.appendChild(hint);
+      wdFoot(body, 'تم', function () {
+        wdClose();
+        if (W.wirdSetGoal) W.wirdSetGoal(sel);
+        done();
+      });
+      mark();
+    });
+  }
 
   function paintSettings() {
     var box = q('#set-scroll');
@@ -3670,6 +3930,26 @@ function render(p, dir) {
         box.appendChild(card);
         return;
       }
+      if (s.kind === 'goal') {
+        var gv = mk('button', 'set-val');
+        gv.type = 'button';
+        function paintGoal() {
+          gv.innerHTML = '';
+          var g = W.wirdGoal ? W.wirdGoal() : 2;
+          var t = mk('span', 'v');
+          t.textContent = (g === 1 ? 'صفحة واحدة' : (g === 2 ? 'صفحتين' : ar(g) + (g <= 10 ? ' صفحات' : ' صفحة')));
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          gv.appendChild(t); gv.appendChild(ch);
+        }
+        paintGoal();
+        gv.addEventListener('click', function () {
+          pickGoal(paintGoal);
+        });
+        row.appendChild(gv);
+        card.appendChild(row);
+        box.appendChild(card);
+        return;
+      }
       if (s.kind === 'method') {
         var mv = mk('button', 'set-val');
         mv.type = 'button';
@@ -3726,6 +4006,112 @@ function render(p, dir) {
         });
         trow.appendChild(tv);
         card.appendChild(trow);
+      }
+      if (s.every) {
+        var erow = mk('div', 'set-row');
+        erow.innerHTML = '<div class="n" style="font-size:12.5px;color:var(--muted)">كل</div>';
+        var ev = mk('button', 'set-val');
+        ev.type = 'button';
+        var EVERY = [[15, '١٥ دقيقة'], [30, '٣٠ دقيقة'], [60, 'ساعة'], [120, 'ساعتين'], [180, '٣ ساعات']];
+        function paintEvery() {
+          var m = parseInt(ST.set[s.every], 10) || 60;
+          var lab = 'ساعة';
+          EVERY.forEach(function (o) { if (o[0] === m) lab = o[1]; });
+          ev.innerHTML = '';
+          var t = mk('span', 'v'); t.textContent = lab;
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          ev.appendChild(t); ev.appendChild(ch);
+        }
+        paintEvery();
+        ev.addEventListener('click', function () {
+          var curm = parseInt(ST.set[s.every], 10) || 60;
+          var opts = EVERY.map(function (o) { return { value: o[0], label: o[1] }; });
+          wdList('كل قد إيه؟', opts, curm, function (v) {
+            ST.set[s.every] = v;
+            save(); paintEvery(); planSoon();
+          });
+        });
+        erow.appendChild(ev);
+        card.appendChild(erow);
+      }
+      if (s.kind === 'quiet') {
+        var qv = mk('button', 'set-val');
+        qv.type = 'button';
+        function paintQuiet() {
+          var f = parseInt(ST.set.salawatFrom, 10); if (isNaN(f)) f = 0;
+          var t2 = parseInt(ST.set.salawatTo, 10); if (isNaN(t2)) t2 = 6;
+          qv.innerHTML = '';
+          var t = mk('span', 'v');
+          t.textContent = h12(f) + ' – ' + h12(t2);
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          qv.appendChild(t); qv.appendChild(ch);
+        }
+        paintQuiet();
+        qv.addEventListener('click', function () {
+          var f = parseInt(ST.set.salawatFrom, 10); if (isNaN(f)) f = 0;
+          var t2 = parseInt(ST.set.salawatTo, 10); if (isNaN(t2)) t2 = 6;
+          var pick = { f: f, t: t2 };
+          wdOpen('النافذة الصامتة', 'مش هيجيلك تنبيه في الوقت ده', function (body) {
+            function grid(title, vals, isOn, onPick) {
+              var h = mk('div', 'wd-sub'); h.textContent = title; h.style.margin = '10px 0 6px';
+              body.appendChild(h);
+              var g = mk('div', 'wd-grid'), btns = [];
+              vals.forEach(function (v) {
+                var c = mk('button', 'wd-chip' + (isOn(v) ? ' on' : ''));
+                c.type = 'button'; c.textContent = h12(v);
+                c.addEventListener('click', function () {
+                  btns.forEach(function (b) { b.classList.toggle('on', b === c); });
+                  onPick(v);
+                });
+                btns.push(c); g.appendChild(c);
+              });
+              body.appendChild(g);
+            }
+            grid('من', [22, 23, 0, 1], function (v) { return v === pick.f; }, function (v) { pick.f = v; });
+            grid('لـ', [4, 5, 6, 7], function (v) { return v === pick.t; }, function (v) { pick.t = v; });
+            var note = mk('div', 'wd-sub');
+            note.style.margin = '12px 0 2px';
+            note.textContent = 'لو خليت البداية والنهاية نفس الساعة، التنبيه يبقى صامت ٢٤ ساعة.';
+            body.appendChild(note);
+            wdFoot(body, 'تم', function () {
+              wdClose();
+              ST.set.salawatFrom = pick.f;
+              ST.set.salawatTo = pick.t;
+              save(); paintQuiet(); planSoon();
+            });
+          });
+        });
+        row.appendChild(qv);
+        card.appendChild(row);
+        box.appendChild(card);
+        return;
+      }
+      if (s.delay) {
+        var drow = mk('div', 'set-row');
+        drow.innerHTML = '<div class="n" style="font-size:12.5px;color:var(--muted)">بعد الصلاة بـ</div>';
+        var dv = mk('button', 'set-val');
+        dv.type = 'button';
+        function paintDelay() {
+          var m = parseInt(ST.set[s.delay], 10);
+          if (!(m >= 1)) m = 10;
+          dv.innerHTML = '';
+          var t = mk('span', 'v');
+          t.textContent = ar(m) + ' دقايق';
+          var ch = mk('span', 'chev'); ch.textContent = '\u2039';
+          dv.appendChild(t); dv.appendChild(ch);
+        }
+        paintDelay();
+        dv.addEventListener('click', function () {
+          var curm = parseInt(ST.set[s.delay], 10);
+          if (!(curm >= 1)) curm = 10;
+          var opts = [5, 10, 15, 20, 30].map(function (m) { return { value: m, label: ar(m) + ' دقايق' }; });
+          wdList('بعد الصلاة بـ', opts, curm, function (v) {
+            ST.set[s.delay] = v;
+            save(); paintDelay(); planSoon();
+          });
+        });
+        drow.appendChild(dv);
+        card.appendChild(drow);
       }
       box.appendChild(card);
     });
@@ -3808,9 +4194,11 @@ function render(p, dir) {
     if (k === 'adhan' || k === 'adhanPre') {
       if (ST.set.adhan) askPerm('notif');
     }
-    if (k === 'adhkarM' || k === 'adhkarE' || k === 'ayahDay' || k === 'kahf' || k === 'fasting') {
+    if (k === 'adhkarM' || k === 'adhkarE' || k === 'ayahDay' || k === 'kahf' || k === 'fasting' || k === 'wirdRem' || k === 'postAdhkar' || k === 'salawat') {
       askPerm('notif');
     }
+    if (k === 'wirdOn') { try { if (W.wirdMount) W.wirdMount(); } catch (e) {} }
+    if (k === 'qsOn') { try { if (W.qsMount) W.qsMount(); } catch (e) {} }
     planSoon();
   }
 
@@ -3849,6 +4237,12 @@ function render(p, dir) {
   var PRAYER_DAYS = 21;
 
   function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  /* 0 -> ١٢ ص, 13 -> ١ م */
+  function h12(h) {
+    h = ((parseInt(h, 10) % 24) + 24) % 24;
+    var x = h % 12; if (!x) x = 12;
+    return ar(x) + ' ' + (h >= 12 ? 'م' : 'ص');
+  }
 
   /* one toggle used to rebuild and re-send the whole horizon on the click path.
      The click now returns immediately and the plan runs a moment later; rapid
@@ -3886,6 +4280,54 @@ function render(p, dir) {
       }
     }
 
+    /* الصلاة على النبي ﷺ: repeats through the day, silent in the chosen window */
+    if (ST.set.salawat) {
+      var ev2 = parseInt(ST.set.salawatEvery, 10);
+      if (!(ev2 >= 15)) ev2 = 60;
+      var qf = parseInt(ST.set.salawatFrom, 10); if (isNaN(qf)) qf = 0;
+      var qt = parseInt(ST.set.salawatTo, 10); if (isNaN(qt)) qt = 6;
+      function quietAt(h) {
+        h = ((h % 24) + 24) % 24;
+        if (qf === qt) return true;              /* the same hour both ends = silent all day */
+        return (qf < qt) ? (h >= qf && h < qt) : (h >= qf || h < qt);
+      }
+      /* 15/30 min only fill the coming day, the longer steps fill three days:
+         the plan is rebuilt every time the app opens */
+      var horizon = ev2 <= 30 ? 24 * 3600000 : 3 * 24 * 3600000;
+      var stepMs = ev2 * 60000;
+      var t0 = Math.ceil((now + 60000) / stepMs) * stepMs;
+      for (var k2 = 0; k2 < 400; k2++) {
+        var at2 = t0 + k2 * stepMs;
+        if (at2 > now + horizon) break;
+        if (quietAt(new Date(at2).getHours())) continue;
+        items.push({
+          id: 'sal:' + k2, at: at2, title: 'صلّ على محمد ﷺ',
+          body: 'وقت الصلاة على النبي ﷺ — افتح وَرْد', kind: 'salawat', open: 'adhkar:salawat'
+        });
+      }
+    }
+
+    /* أذكار بعد الصلاة: one reminder shortly after each prayer, opening the
+       adhkar screen on the post-salam category */
+    if (ST.set.postAdhkar) {
+      var pd = parseInt(ST.set.postDelay, 10);
+      if (!(pd >= 1)) pd = 10;
+      var PRAYER_NM = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+      for (var dp = 0; dp < 7; dp++) {
+        var dayp = new Date(dayStart(new Date()).getTime() + dp * 86400000);
+        var tp = timesFor(dayp);
+        ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+          var at = dayp.getTime() + Math.round(tp[k] * 3600000) + pd * 60000;
+          if (at <= now + 30000) return;
+          items.push({
+            id: 'post:' + dp + ':' + k, at: at, title: 'أذكار بعد الصلاة',
+            body: 'خلصت صلاة ' + PRAYER_NM[k] + ' — أذكار ما بعد السلام',
+            kind: 'dhikr', open: 'adhkar:prayer'
+          });
+        });
+      }
+    }
+
     /* daily dhikr reminders */
     function daily(id, on, hhmmStr, title, body, kind) {
       if (!on) return;
@@ -3900,6 +4342,26 @@ function render(p, dir) {
     daily('dh-m', ST.set.adhkarM, ST.set.adhkarMAt, 'أذكار الصباح', 'وقت أذكار الصباح — افتح وَرْد');
     daily('dh-e', ST.set.adhkarE, ST.set.adhkarEAt, 'أذكار المساء', 'وقت أذكار المساء — افتح وَرْد');
     daily('ayah', ST.set.ayahDay, '09:00', 'آية اليوم', W.ayahOfDay ? W.ayahOfDay().ref : '');
+
+    /* one wird reminder a day, and only while the day's goal is still open */
+    if (ST.set.wirdRem) {
+      var wg = W.wirdGoal ? W.wirdGoal() : 2;
+      var wdDone = W.wirdDone ? W.wirdDone() : 0;
+      var wp = (ST.set.wirdAt || '20:00').split(':');
+      for (var dW = 0; dW < 14; dW++) {
+        var dayW = new Date(dayStart(new Date()).getTime() + dW * 86400000);
+        dayW.setHours(+wp[0] || 20, +wp[1] || 0, 0, 0);
+        if (dayW.getTime() <= now + 30000) continue;
+        if (dW === 0 && wdDone >= wg) continue;
+        var left = dW === 0 ? Math.max(1, wg - wdDone) : wg;
+        items.push({
+          id: 'wird:' + dW, at: dayW.getTime(), title: 'الورد اليومي',
+          body: 'لسه فاضل ' + (left === 2 ? 'صفحتين' : ar(left) + (left === 1 ? ' صفحة' : (left <= 10 ? ' صفحات' : ' صفحة'))) +
+                ' من ورد النهارده — افتح وَرْد',
+          kind: 'dhikr'
+        });
+      }
+    }
 
     if (ST.set.kahf) {
       for (var d2 = 0; d2 < 7; d2++) {
@@ -4063,6 +4525,7 @@ function render(p, dir) {
     addGear();
     try { paintVersion(); } catch (e) {}
     try { W.insertAyahDay(); } catch (e) {}
+    try { if (W.wirdMount) W.wirdMount(); } catch (e) {}
     paintSettings();
     paintTimes();
     setTimeout(function () { try { planReminders(); } catch (e) {} }, 2500);
@@ -4678,4 +5141,359 @@ function render(p, dir) {
   W.hadithRef = refOf;
   W.hadithRows = function () { return rows.length; };
   W.hadithDiag = function () { return diag.join(' | '); };
+})();
+
+/* ================= وَرْد 3.0 — الورد اليومي ================= */
+(function () {
+  'use strict';
+  var W = window.WARD3 || (window.WARD3 = {});
+  var q = W.q, mk = W.mk, ar = W.ar, ST = W.ST, save = W.saveST;
+
+  var DAY = 86400000;
+
+  function keyOf(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function todayKey() { return keyOf(new Date()); }
+  function yestKey() { return keyOf(new Date(Date.now() - DAY)); }
+
+  /* the daily goal, in mushaf pages */
+  function goal() {
+    var g = parseInt(ST.set && ST.set.wirdGoal, 10);
+    if (!(g >= 1)) g = 2;
+    if (g > 60) g = 60;
+    return g;
+  }
+
+  function state() {
+    var w = ST.wird;
+    if (!w || typeof w !== 'object') w = ST.wird = {};
+    if (!w.day) w.day = todayKey();
+    if (!Array.isArray(w.pages)) w.pages = [];
+    if (typeof w.streak !== 'number') w.streak = 0;
+    if (typeof w.best !== 'number') w.best = 0;
+    if (typeof w.met !== 'boolean') w.met = false;
+    if (typeof w.lastMet !== 'string') w.lastMet = '';
+    return w;
+  }
+
+  /* a new day: the chain survives only if yesterday's goal was met */
+  function roll() {
+    var w = state(), t = todayKey();
+    if (w.day === t) return w;
+    if (w.lastMet !== yestKey()) w.streak = 0;
+    w.day = t; w.pages = []; w.met = false;
+    save();
+    return w;
+  }
+
+  function met(w) {
+    if (w.met) return;
+    w.met = true;
+    w.streak = (w.lastMet === yestKey()) ? (w.streak || 0) + 1 : 1;
+    w.lastMet = w.day;
+    if (w.streak > w.best) w.best = w.streak;
+  }
+
+  function doneNow() { return roll().pages.length; }
+  W.wirdDone = doneNow;
+  W.wirdGoal = goal;
+
+  function after(w) {
+    save();
+    if (w.met && W.planSoon) { try { W.planSoon(); } catch (e) {} }
+    paint();
+  }
+
+  /* a page of the mushaf was opened — count it once */
+  W.wirdPage = function (p) {
+    try {
+      if (!(p >= 1 && p <= 604)) return;
+      var scr = q('#scr-mushaf');
+      if (scr && scr.hidden) return;
+      var w = roll(), id = 'p' + p;
+      if (w.pages.indexOf(id) >= 0) return;
+      w.pages.push(id);
+      if (!w.met && w.pages.length >= goal()) met(w);
+      after(w);
+    } catch (e) {}
+  };
+
+  /* a page read on paper, or a miscount put right by hand */
+  W.wirdAdd = function () {
+    try {
+      var w = roll();
+      w.pages.push('m' + Date.now());
+      var was = w.met;
+      if (!w.met && w.pages.length >= goal()) met(w);
+      after(w);
+      if (W.toast) W.toast(w.met && !was ? 'تم ورد النهارده ✓' : 'زوّدنا صفحة للورد');
+    } catch (e) {}
+  };
+
+  W.wirdSetGoal = function (n) {
+    var v = parseInt(n, 10);
+    if (!(v >= 1)) v = 2;
+    if (v > 60) v = 60;
+    ST.set.wirdGoal = v;
+    var w = roll();
+    if (!w.met && w.pages.length >= v) met(w);
+    after(w);
+    if (W.planSoon) { try { W.planSoon(); } catch (e) {} }
+  };
+
+  /* Arabic counts the way a person would say them */
+  function streakLabel(n) {
+    if (!n) return 'ابدأ سلسلتك';
+    if (n === 1) return 'يوم واحد';
+    if (n === 2) return 'يومين متتاليين';
+    if (n <= 10) return ar(n) + ' أيام متتالية';
+    return ar(n) + ' يوم متتالي';
+  }
+  function bestLabel(n) {
+    if (!n) return 'لسه مفيش سلسلة';
+    if (n === 1) return 'أطول سلسلة: يوم واحد';
+    if (n === 2) return 'أطول سلسلة: يومين';
+    if (n <= 10) return 'أطول سلسلة: ' + ar(n) + ' أيام';
+    return 'أطول سلسلة: ' + ar(n) + ' يوم';
+  }
+
+  var FLAME = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4c.5 3.1-1.4 4.6-2.9 6C7.6 9.8 6 11.4 6 14a6 6 0 0 0 12 0c0-2.1-.9-3.6-2.1-5.1-1-1.3-2-2.4-2.3-4-1 .5-1.6 1.4-1.8 2.6C11 6.3 11.6 4.4 12 2.4z"/></svg>';
+
+  function paint() {
+    var el = q('#wird-card');
+    if (!el) return;
+    var w = roll(), g = goal(), d = Math.min(w.pages.length, 999);
+    var rem = Math.max(0, g - d);
+    var pct = g ? Math.min(100, Math.round(d * 100 / g)) : 0;
+    el.className = 'wird-c' + (w.met ? ' met' : '');
+    el.innerHTML =
+      '<div class="wird-top">' +
+        '<span class="wird-ttl">الورد اليومي</span>' +
+        '<span class="wird-fire' + (w.streak > 0 ? '' : ' off') + '">' + FLAME +
+          '<b>' + streakLabel(w.streak) + '</b></span>' +
+      '</div>' +
+      '<div class="wird-row">' +
+        '<div class="wird-st g"><b>' + ar(g) + '</b><i>الهدف</i></div>' +
+        '<div class="wird-st d"><b>' + ar(d) + '</b><i>خلصت</i></div>' +
+        '<div class="wird-st r"><b>' + ar(rem) + '</b><i>الباقي</i></div>' +
+      '</div>' +
+      '<div class="wird-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="wird-foot">' +
+        '<span class="wird-best">' + bestLabel(w.best) + '</span>' +
+        (w.met ? '<span class="wird-ok">تم ✓</span>' : '') +
+        '<button class="wird-add" type="button">زوّد صفحة</button>' +
+      '</div>';
+    var add = el.querySelector('.wird-add');
+    if (add) add.addEventListener('click', function () { W.wirdAdd(); });
+  }
+  W.wirdPaint = paint;
+
+  function mount() {
+    try {
+      var sc = q('#lib-scroll');
+      if (!sc) return;
+      var el = q('#wird-card');
+      if (ST.set && ST.set.wirdOn === false) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        return;
+      }
+      if (!el) {
+        el = mk('div', 'wird-c');
+        el.id = 'wird-card';
+        sc.insertBefore(el, sc.firstChild);
+      }
+      paint();
+    } catch (e) {}
+  }
+  W.wirdMount = mount;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+
+/* ================= وَرْد 3.0 — البحث في نص القرآن ================= */
+(function () {
+  'use strict';
+  var W = window.WARD3 || (window.WARD3 = {});
+  var q = W.q, mk = W.mk, ar = W.ar;
+
+  var IDX = null;      /* [{s,a,t,n}] — one row per ayah, n is the search form */
+  var OPEN = false;
+
+  function norm(t) {
+    return String(t == null ? '' : t)
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0629/g, '\u0647')
+      /* the mushaf writes الصلاة as الصلوة, الحياة as الحيوه — fold both spellings */
+      .replace(/\u0648(?=\u0647)/g, '\u0627')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function index() {
+    if (IDX) return IDX;
+    var T = window.__wardTEXT || [];
+    IDX = [];
+    for (var s = 1; s <= T.length; s++) {
+      var row = T[s - 1] || [];
+      for (var a = 1; a <= row.length; a++) {
+        if (row[a - 1] == null) continue;
+        IDX.push({ s: s, a: a, t: row[a - 1], n: norm(row[a - 1]) });
+      }
+    }
+    return IDX;
+  }
+
+  function search(qs) {
+    var words = norm(qs).split(' ').filter(function (w) { return w.length > 0; });
+    if (!words.length) return [];
+    var out = [];
+    var all = index();
+    for (var i = 0; i < all.length; i++) {
+      var it = all[i], hit = true;
+      for (var j = 0; j < words.length; j++) {
+        if (it.n.indexOf(words[j]) < 0) { hit = false; break; }
+      }
+      if (hit) {
+        out.push(it);
+        if (out.length >= 200) break;
+      }
+    }
+    return out;
+  }
+
+  function suraName(s) {
+    var S = window.__wardSURAHS || [];
+    return (S[s - 1] || {}).name || '';
+  }
+
+  function build() {
+    var root = mk('div');
+    root.id = 'qs';
+    root.innerHTML =
+      '<div class="qs-head">' +
+        '<button class="qs-back" type="button" aria-label="رجوع">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+        '</button>' +
+        '<div class="qs-field">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
+          '<input id="qs-in" type="search" placeholder="ابحث في القرآن بالكلمة" autocomplete="off" spellcheck="false">' +
+        '</div>' +
+      '</div>' +
+      '<div class="qs-meta" id="qs-meta"></div>' +
+      '<div class="scroll qs-list" id="qs-list"></div>';
+    (q('#app') || document.body).appendChild(root);
+    root.querySelector('.qs-back').addEventListener('click', close);
+    var inp = root.querySelector('#qs-in');
+    var t = 0;
+    inp.addEventListener('input', function () {
+      if (t) clearTimeout(t);
+      t = setTimeout(function () { paint(inp.value); }, 120);
+    });
+    return root;
+  }
+
+  function open() {
+    var root = q('#qs') || build();
+    OPEN = true;
+    root.classList.add('open');
+    setTimeout(function () {
+      var inp = q('#qs-in');
+      if (inp) { try { inp.focus(); } catch (e) {} }
+    }, 120);
+    paint(q('#qs-in') ? q('#qs-in').value : '');
+  }
+  function close() {
+    var root = q('#qs');
+    OPEN = false;
+    if (root) root.classList.remove('open');
+    var inp = q('#qs-in');
+    if (inp) { try { inp.blur(); } catch (e) {} }
+  }
+  W.qsOpen = open;
+  W.qsClose = close;
+
+  function paint(qs) {
+    var list = q('#qs-list'), meta = q('#qs-meta');
+    if (!list) return;
+    var v = (qs || '').trim();
+    if (v.length < 2) {
+      meta.textContent = 'اكتب حرفين على الأقل للبحث في ٦٢٣٦ آية';
+      list.innerHTML = '<div class="qs-hint">مثال: «الرحمن الرحيم» أو «الصلاة»</div>';
+      return;
+    }
+    var res = search(v);
+    meta.textContent = res.length ? ar(res.length) + (res.length === 1 ? ' نتيجة' : ' نتيجة') : 'مفيش نتايج';
+    if (!res.length) {
+      list.innerHTML = '<div class="qs-hint">جرّب كلمة تانية، أو من غير تشكيل.</div>';
+      return;
+    }
+    var h = '';
+    for (var i = 0; i < res.length; i++) {
+      var it = res[i];
+      var txt = it.t.length > 190 ? it.t.slice(0, 190) + '…' : it.t;
+      h += '<button class="qs-row" type="button" data-s="' + it.s + '" data-a="' + it.a + '">' +
+             '<span class="qs-ref">' + suraName(it.s) + ' · آية ' + ar(it.a) + '</span>' +
+             '<span class="qs-t">' + txt + '</span>' +
+           '</button>';
+    }
+    list.innerHTML = h;
+    list.querySelectorAll('.qs-row').forEach(function (b) {
+      b.addEventListener('click', function () {
+        goTo(+b.dataset.s, +b.dataset.a);
+      });
+    });
+  }
+
+  function goTo(s, a) {
+    close();
+    try {
+      if (W.setTab) W.setTab('mushaf');
+      var pg = W.mushafPageOf ? W.mushafPageOf(s, a) : 1;
+      if (W.mushafRender) W.mushafRender(pg, 0);
+      setTimeout(function () {
+        var el = document.querySelector('#ms-page .ms-ay[data-s="' + s + '"][data-a="' + a + '"]');
+        if (el) {
+          document.querySelectorAll('#ms-page .ms-ay.hl').forEach(function (x) { x.classList.remove('hl'); });
+          el.classList.add('hl');
+          try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        }
+      }, 220);
+    } catch (e) {}
+  }
+
+  /* the entry on the main screen, right under the daily wird card */
+  function mount() {
+    try {
+      var sc = q('#lib-scroll');
+      if (!sc) return;
+      var old = q('#qs-entry');
+      if (W.ST && W.ST.set && W.ST.set.qsOn === false) {
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        return;
+      }
+      if (old) return;
+      var b = mk('button', 'qs-entry');
+      b.id = 'qs-entry';
+      b.type = 'button';
+      b.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
+        '<span>ابحث في القرآن بالكلمة</span>';
+      b.addEventListener('click', open);
+      var wird = q('#wird-card');
+      if (wird && wird.nextSibling) sc.insertBefore(b, wird.nextSibling);
+      else if (wird) sc.appendChild(b);
+      else sc.insertBefore(b, sc.firstChild);
+    } catch (e) {}
+  }
+  W.qsMount = mount;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
 })();

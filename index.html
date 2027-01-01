@@ -1403,6 +1403,119 @@ html[data-theme="light"] #wd-sheet .wd-btn.pri{background:rgba(30,122,91,.13);bo
 .ix-here svg{width:14px;height:16px}
 html[data-theme="light"] .ix-row.here{background:rgba(138,106,30,.09)}
 
+/* ---------- الورد اليومي — كارت الشاشة الرئيسية ---------- */
+.wird-c{
+  margin:14px 18px 2px;padding:13px 14px 12px;border-radius:var(--r);
+  background:linear-gradient(160deg,rgba(217,182,121,.13),rgba(217,182,121,.035) 58%,rgba(65,176,138,.06));
+  border:1px solid rgba(217,182,121,.26);
+  box-shadow:0 10px 26px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.05);
+  position:relative;overflow:hidden;
+}
+.wird-c::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(72% 130% at 100% 0%,rgba(255,255,255,.07),transparent 62%)}
+.wird-c.met{border-color:rgba(65,176,138,.34);
+  background:linear-gradient(160deg,rgba(65,176,138,.15),rgba(65,176,138,.04) 58%,rgba(217,182,121,.06))}
+.wird-top{display:flex;align-items:center;gap:8px}
+.wird-ttl{font-size:14px;font-weight:600;color:var(--txt)}
+.wird-fire{margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px 3px 8px;border-radius:999px;color:var(--gold);
+  background:rgba(217,182,121,.14);border:1px solid rgba(217,182,121,.28);font-size:11.5px;line-height:1}
+.wird-fire svg{width:12px;height:12px;flex:none}
+.wird-fire b{font-size:11.5px;font-weight:600}
+.wird-fire.off{opacity:.6}
+.wird-c.met .wird-fire{color:var(--green);background:rgba(65,176,138,.14);border-color:rgba(65,176,138,.3)}
+.wird-row{display:flex;gap:7px;margin:11px 0 9px}
+.wird-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:7px 0 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.wird-st b{font-size:17px;font-weight:700;line-height:1.15;color:var(--txt)}
+.wird-st i{font-style:normal;font-size:10.5px;color:var(--muted)}
+.wird-st.g b{color:var(--gold)}
+.wird-st.d b{color:var(--green)}
+.wird-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.07);
+  border:1px solid var(--line);overflow:hidden;display:flex;justify-content:flex-start}
+.wird-bar i{display:block;height:100%;border-radius:999px;transition:width .4s var(--ease);
+  background:linear-gradient(90deg,#B8933F,var(--gold))}
+.wird-c.met .wird-bar i{background:linear-gradient(90deg,#2C8A66,var(--green))}
+.wird-foot{display:flex;align-items:center;gap:8px;margin-top:9px}
+.wird-best{font-size:11px;color:var(--muted)}
+.wird-ok{margin-inline-start:auto;font-size:11.5px;font-weight:600;color:var(--green)}
+.wird-add{margin-inline-start:auto;padding:5px 12px;border-radius:999px;font-size:11.5px;
+  color:var(--gold);background:rgba(217,182,121,.12);border:1px solid rgba(217,182,121,.3);
+  transition:transform .14s var(--ease)}
+.wird-add:active{transform:scale(.96)}
+.wird-ok + .wird-add{margin-inline-start:8px}
+html[data-theme="light"] .wird-c{
+  background:linear-gradient(160deg,rgba(138,106,30,.11),rgba(138,106,30,.03) 58%,rgba(30,122,91,.05));
+  border-color:rgba(138,106,30,.24);box-shadow:0 8px 22px rgba(20,45,35,.07)}
+html[data-theme="light"] .wird-c.met{
+  background:linear-gradient(160deg,rgba(30,122,91,.13),rgba(30,122,91,.03) 58%,rgba(138,106,30,.05));
+  border-color:rgba(30,122,91,.3)}
+html[data-theme="light"] .wird-st{background:rgba(20,45,35,.035)}
+html[data-theme="light"] .wird-bar{background:rgba(20,45,35,.12)}
+html[data-theme="light"] .wird-fire{background:rgba(138,106,30,.12);border-color:rgba(138,106,30,.26)}
+html[data-theme="light"] .wird-c.met .wird-fire{background:rgba(30,122,91,.12);border-color:rgba(30,122,91,.28)}
+html[data-theme="light"] .wird-add{background:rgba(138,106,30,.1);border-color:rgba(138,106,30,.28)}
+
+/* the custom-goal stepper inside the daily-goal sheet */
+.wird-step{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px}
+.wird-step button{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--txt);font-size:16px;line-height:1}
+.wird-step span{min-width:44px;text-align:center;font-size:15px;font-weight:600;color:var(--txt);
+  font-variant-numeric:tabular-nums}
+html[data-theme="light"] .wird-step button{background:rgba(20,45,35,.04)}
+
+/* ---------- تكرار نطاق آيات ---------- */
+.ms-ay.rng-s{background:rgba(217,182,121,.18);box-shadow:0 0 0 2px rgba(217,182,121,.35)}
+.ms-ay.rng-p{background:rgba(65,176,138,.26);box-shadow:0 0 0 2px rgba(65,176,138,.3)}
+html[data-theme="light"] .ms-ay.rng-s{background:rgba(138,106,30,.14);box-shadow:0 0 0 2px rgba(138,106,30,.3)}
+html[data-theme="light"] .ms-ay.rng-p{background:rgba(30,122,91,.18);box-shadow:0 0 0 2px rgba(30,122,91,.26)}
+.rng-chip{
+  position:absolute;top:calc(var(--sat) + 62px);left:50%;transform:translate(-50%,-14px);
+  display:none;align-items:center;gap:9px;padding:8px 12px;border-radius:999px;z-index:34;
+  background:rgba(13,21,19,.96);border:1px solid rgba(217,182,121,.3);color:var(--gold);
+  font-size:11.5px;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:calc(100% - 30px);
+  transition:opacity .22s var(--ease),transform .22s var(--ease);opacity:0;pointer-events:none;
+}
+.rng-chip.show{display:flex;opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.rng-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rng-stop{flex:none;padding:4px 10px;border-radius:999px;font-size:11px;
+  background:rgba(217,182,121,.14);border:1px solid rgba(217,182,121,.3);color:var(--gold)}
+html[data-theme="light"] .rng-chip{background:#FBF6EA;border-color:rgba(138,106,30,.28);
+  color:var(--gold);box-shadow:0 10px 26px rgba(20,45,35,.14)}
+html[data-theme="light"] .rng-stop{background:rgba(138,106,30,.1);border-color:rgba(138,106,30,.26)}
+.ay-b.ay-rng{color:var(--gold)}
+
+/* ---------- البحث في نص القرآن ---------- */
+.qs-entry{
+  display:flex;align-items:center;gap:9px;width:calc(100% - 36px);margin:10px 18px 14px;
+  padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+  color:var(--muted);font-size:12.5px;text-align:right;
+}
+.qs-entry svg{width:16px;height:16px;flex:none;color:var(--gold)}
+.qs-entry span{flex:1}
+#qs{
+  position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;
+  background:var(--bg);transform:translateY(12px);opacity:0;pointer-events:none;
+  transition:opacity .2s var(--ease),transform .2s var(--ease);
+}
+#qs.open{opacity:1;transform:none;pointer-events:auto}
+.qs-head{display:flex;align-items:center;gap:9px;padding:calc(var(--sat) + 10px) 14px 8px}
+.qs-back{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);display:flex;align-items:center;justify-content:center;flex:none}
+.qs-back svg{width:18px;height:18px}
+.qs-field{flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;height:40px;
+  border-radius:13px;background:var(--card);border:1px solid var(--line)}
+.qs-field svg{width:16px;height:16px;color:var(--muted2);flex:none}
+.qs-field input{flex:1;border:0;background:transparent;color:var(--txt);font:inherit;font-size:13px;outline:none;min-width:0}
+.qs-meta{padding:2px 18px 8px;font-size:11.5px;color:var(--muted)}
+.qs-list{flex:1;padding:0 12px calc(var(--sab) + 20px);overflow-y:auto}
+.qs-hint{padding:26px 10px;text-align:center;font-size:12.5px;color:var(--muted2)}
+.qs-row{display:block;width:100%;text-align:right;padding:12px 14px;margin:0 0 8px;border-radius:15px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.qs-row:active{transform:scale(.99)}
+.qs-ref{display:block;font-size:11px;color:var(--gold);margin-bottom:4px}
+.qs-t{display:block;font-family:'Ward Naskh',serif;font-size:15px;line-height:1.95}
+
 </style>
 <style id="ms-ornaments">
 /* ===== Ward: mushaf ornaments (ayah rosettes + surah header) ===== */
@@ -1424,7 +1537,7 @@ html[data-theme="light"] .ix-row.here{background:rgba(138,106,30,.09)}
   -webkit-mask-position:center;mask-position:center;
   -webkit-mask-size:100% 100%;mask-size:100% 100%;
 }
-.ms-num, .ms-page.th-dark .ms-num, .ms-page.th-light .ms-num, .ms-page.th-sepia .ms-num{font-size:.70em;margin:0 .13em;vertical-align:middle}
+.ms-num, .ms-page.th-dark .ms-num, .ms-page.th-light .ms-num, .ms-page.th-sepia .ms-num{font-size:.70em;margin:0 .22em;vertical-align:middle;display:inline-block}
 
 /* --- surah header band --- */
 .ms-sura, .ms-page.th-dark .ms-sura, .ms-page.th-light .ms-sura, .ms-page.th-sepia .ms-sura{
