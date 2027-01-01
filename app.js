@@ -3658,7 +3658,7 @@ function render(p, dir) {
           var items = Object.keys(METHODS).map(function (k) { return { value: k, label: METHODS[k].name }; });
           wdList('طريقة حساب المواقيت', items, ST.set.method, function (v) {
             ST.set.method = v;
-            save(); paintMethod(); paintTimes(); planReminders();
+            save(); paintMethod(); paintTimes(); planSoon();
           });
         });
         row.appendChild(mv);
@@ -3695,7 +3695,7 @@ function render(p, dir) {
         tv.addEventListener('click', function () {
           wdTime('وقت ' + s.t, ST.set[s.time] || '06:30', function (v) {
             ST.set[s.time] = v;
-            save(); paintClock(); planReminders();
+            save(); paintClock(); planSoon();
           });
         });
         trow.appendChild(tv);
@@ -3785,7 +3785,7 @@ function render(p, dir) {
     if (k === 'adhkarM' || k === 'adhkarE' || k === 'ayahDay' || k === 'kahf' || k === 'fasting') {
       askPerm('notif');
     }
-    planReminders();
+    planSoon();
   }
 
   function askPerm(what) {
@@ -3824,6 +3824,15 @@ function render(p, dir) {
 
   function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 
+  /* one toggle used to rebuild and re-send the whole horizon on the click path.
+     The click now returns immediately and the plan runs a moment later; rapid
+     toggles collapse into one run. */
+  var planT = 0;
+  function planSoon() {
+    if (planT) clearTimeout(planT);
+    planT = setTimeout(function () { planT = 0; try { planReminders(); } catch (e) {} }, 160);
+  }
+  W.planSoon = planSoon;
   function planReminders() {
     var native = !!(window.WardApp && window.WardApp.schedule);
     var items = [];
@@ -3896,10 +3905,14 @@ function render(p, dir) {
       var prev = {};
       try { prev = JSON.parse(window.WardApp.scheduled() || '{}'); } catch (e) {}
       var keep = {};
-      items.forEach(function (it) {
-        keep[it.id] = 1;
-        try { window.WardApp.schedule(JSON.stringify(it)); } catch (e) {}
-      });
+      items.forEach(function (it) { keep[it.id] = 1; });
+      var done = false;
+      if (window.WardApp.scheduleMany) {
+        try { window.WardApp.scheduleMany(JSON.stringify(items)); done = true; } catch (e) { done = false; }
+      }
+      if (!done) {
+        items.forEach(function (it) { try { window.WardApp.schedule(JSON.stringify(it)); } catch (e) {} });
+      }
       Object.keys(prev).forEach(function (id) {
         if (!keep[id]) { try { window.WardApp.cancel(id); } catch (e) {} }
       });
