@@ -2312,6 +2312,16 @@ function render(p, dir) {
     var page = q('#ms-page');
     page.className = 'ms-page' + (isKh ? ' kh-page' : '');
     page.innerHTML = html;
+    /* the saved place carries a ribbon on its page, like a bookmark in a paper
+       mushaf: it hangs from the top edge of the page he stopped at */
+    if (!isKh && ST.bm && ST.bm.p === p) {
+      var rb = document.createElement('i');
+      rb.className = 'ms-ribbon';
+      rb.setAttribute('aria-label', 'مكان الوقوف');
+      page.appendChild(rb);
+      /* keep the first line clear of the ribbon: the page opens a margin for it */
+      page.classList.add('has-rb');
+    }
     page.classList.remove('ms-anim-l', 'ms-anim-r');
     if (dir) { void page.offsetWidth; page.classList.add(dir > 0 ? 'ms-anim-r' : 'ms-anim-l'); }
     var pg = q('#ms-pg');
@@ -2518,6 +2528,7 @@ function render(p, dir) {
       ST.bm = { s: st[0], a: st[1], p: curPage };
       W.saveST();
       W.buzz(14);
+      render(curPage, 0);
       toast('اتحفظ مكان الوقوف · صفحة ' + ar(curPage));
     });
   }
@@ -2550,11 +2561,22 @@ function render(p, dir) {
     kh.addEventListener('click', function () { closeIndex(N + 1); });
     list.appendChild(kh);
     if (ixMode === 'surah') {
+      /* where he is reading now: the surah the saved page opens with */
+      var curS = 0;
+      try {
+        var cp = (ST.page && ST.page <= N) ? ST.page : 1;
+        var ps = PAGES[cp - 1];
+        if (ps) curS = ps[0];
+      } catch (e) {}
       for (var s = 1; s <= 114; s++) {
         var sm = SURAHS[s - 1] || { name: '', ayahs: 0 };
-        var row = mk('button', 'ix-row');
-        row.innerHTML = '<span class="ix-n">' + ar(s) + '</span><span class="ix-t">' + sm.name +
-          '</span><span class="ix-m">' + ar(pageOf(s, 1)) + '</span>';
+        var row = mk('button', 'ix-row' + (s === curS ? ' here' : ''));
+        var mark = (s === curS)
+          ? '<i class="ix-here" aria-label="السورة اللي بتقرأها"><svg viewBox="0 0 24 24" fill="currentColor">' +
+            '<path d="M7 3h10v18l-5-3.6L7 21z"/></svg></i>'
+          : '';
+        row.innerHTML = '<span class="ix-n">' + ar(s) + '</span>' + mark +
+          '<span class="ix-t">' + sm.name + '</span><span class="ix-m">' + ar(pageOf(s, 1)) + '</span>';
         (function (ss) { row.addEventListener('click', function () { closeIndex(pageOf(ss, 1)); }); })(s);
         list.appendChild(row);
       }
@@ -3636,9 +3658,13 @@ function render(p, dir) {
           });
           seg.appendChild(sb);
         });
+        /* same divider the other cards have between the title and its controls */
+        row.style.borderBottom = '1px solid var(--line)';
         card.appendChild(row);
         var trow2 = mk('div', 'set-row seg-row');
-        trow2.style.paddingTop = '0';
+        /* breathing room between the divider and the buttons, like the other cards */
+        trow2.style.paddingTop = '13px';
+        trow2.style.borderBottom = '0';
         trow2.appendChild(seg);
         card.appendChild(trow2);
         box.appendChild(card);

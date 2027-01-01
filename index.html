@@ -1208,7 +1208,7 @@ html[data-theme="light"] .tb-of,html[data-theme="light"] .tb-unit{color:var(--mu
 
 /* theme control: one even row inside the card */
 html[data-theme="light"] .set-row.seg-row,
-.set-row.seg-row{padding:0 14px 14px !important;display:block !important}
+.set-row.seg-row{padding:13px 14px 14px !important;display:block !important}
 .seg3{width:100% !important}
 .seg3-b{min-width:0}
 
@@ -1380,6 +1380,28 @@ html[data-theme] .ms-page.th-sepia .kh-foot button{
 html[data-theme="light"] #wd-sheet .wd-chip.on,
 html[data-theme="light"] #wd-sheet .wd-seg-b.on{background:rgba(138,106,30,.13);border-color:rgba(138,106,30,.42);color:#6E5414}
 html[data-theme="light"] #wd-sheet .wd-btn.pri{background:rgba(30,122,91,.13);border-color:rgba(30,122,91,.42)}
+
+/* ---------- saved-place ribbon on the mushaf page (3.2.4) ---------- */
+.ms-page{position:relative}
+/* the page that carries the ribbon opens room at the top so the ribbon never
+   sits on the first line of the ayahs */
+.ms-page.has-rb{padding-top:64px}
+.ms-ribbon{
+  position:absolute;top:-1px;inset-inline-start:26px;width:26px;height:52px;
+  background:linear-gradient(180deg,var(--ms-orn,#D9B679),color-mix(in srgb,var(--ms-orn,#D9B679) 72%,#000));
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);
+  box-shadow:0 2px 7px rgba(0,0,0,.28);
+  opacity:.92;pointer-events:none;z-index:3;
+}
+.ms-ribbon::after{
+  content:"";position:absolute;inset:5px 5px auto 5px;height:1px;background:rgba(0,0,0,.22);
+}
+/* ---------- current surah in the index ---------- */
+.ix-row.here{background:rgba(217,182,121,.10)}
+.ix-row.here .ix-t{color:var(--gold);font-weight:600}
+.ix-here{display:inline-flex;align-items:center;justify-content:center;width:14px;height:16px;flex:none;color:var(--gold);margin-inline-end:6px}
+.ix-here svg{width:14px;height:16px}
+html[data-theme="light"] .ix-row.here{background:rgba(138,106,30,.09)}
 
 </style>
 <style id="ms-ornaments">
