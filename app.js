@@ -3809,10 +3809,14 @@ function render(p, dir) {
       var g = mk('div', 'wd-grid'), chips = [];
       var step = null;
       function mark() {
-        chips.forEach(function (c) {
+        if (typeof syncChips === 'function') syncChips();
+        else chips.forEach(function (c) {
           c.classList.toggle('on', c.dataset.v ? +c.dataset.v === sel : [1, 2, 4, 8].indexOf(sel) < 0);
         });
-        if (step) step.querySelector('span').textContent = ar(sel);
+        if (step) {
+          var i2 = step.querySelector('input');
+          if (i2 && document.activeElement !== i2) i2.value = ar(sel);
+        }
       }
       [1, 2, 4, 8].forEach(function (v) {
         var c = mk('button', 'wd-chip');
@@ -3825,19 +3829,60 @@ function render(p, dir) {
       cst.addEventListener('click', function () { mark(); });
       chips.push(cst); g.appendChild(cst);
       body.appendChild(g);
+      /* − and + around a box he can type into: Arabic-Indic digits, number pad */
       step = mk('div', 'wird-step');
-      step.innerHTML = '<button data-d="-1">−</button><span>' + ar(cur) + '</span><button data-d="1">+</button>';
-      step.querySelector('[data-d="-1"]').addEventListener('click', function () {
-        sel = Math.max(1, (sel || cur) - 1); cst.classList.add('on'); mark();
+      var minus = mk('button');
+      minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', 'أقل');
+      var plus = mk('button');
+      plus.type = 'button'; plus.textContent = '+'; plus.setAttribute('aria-label', 'أكتر');
+      step.appendChild(minus);
+      var inp = mk('input', 'wd-in wird-goal-in');
+      inp.type = 'text';
+      inp.setAttribute('inputmode', 'numeric');
+      inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('aria-label', 'عدد الصفحات في اليوم');
+      inp.value = ar(cur);
+      function readInp() {
+        var v = toLat(inp.value).replace(/[^0-9]/g, '').slice(0, 2);
+        var n = parseInt(v, 10);
+        if (!(n >= 1)) n = 1;
+        if (n > 60) n = 60;
+        sel = n;
+        inp.value = ar(v === '' ? '' : String(n));
+        if (typeof syncChips === 'function') syncChips();
+        else cst.classList.add('on');
+        return n;
+      }
+      inp.addEventListener('input', readInp);
+      inp.addEventListener('blur', readInp);
+      step.appendChild(inp);
+      step.appendChild(plus);
+      /* the four presets and the typed number stay in step, both ways */
+      function syncChips() {
+        var isPreset = [1, 2, 4, 8].indexOf(sel) >= 0;
+        chips.forEach(function (c) {
+          c.classList.toggle('on', c.dataset.v ? +c.dataset.v === sel : !isPreset);
+        });
+      }
+      minus.addEventListener('click', function () {
+        sel = Math.max(1, (sel || cur) - 1);
+        inp.value = ar(sel);
+        syncChips();
       });
-      step.querySelector('[data-d="1"]').addEventListener('click', function () {
-        sel = Math.min(60, (sel || cur) + 1); cst.classList.add('on'); mark();
+      plus.addEventListener('click', function () {
+        sel = Math.min(60, (sel || cur) + 1);
+        inp.value = ar(sel);
+        syncChips();
       });
+      var unit = mk('div', 'wird-goal-unit');
+      unit.textContent = 'صفحة في اليوم';
       body.appendChild(step);
+      body.appendChild(unit);
       var hint = mk('div', 'wd-sub');
       hint.textContent = 'الصفحة اللي بتفتحها في المصحف بتتحسب لوحدها.';
       body.appendChild(hint);
       wdFoot(body, 'تم', function () {
+        if (typeof readInp === 'function' && step && step.querySelector('input')) readInp();
         wdClose();
         if (W.wirdSetGoal) W.wirdSetGoal(sel);
         done();
@@ -5191,6 +5236,7 @@ function render(p, dir) {
   function met(w) {
     if (w.met) return;
     w.met = true;
+    if (w.lastMet === w.day) return;      /* today already counted, don't count it twice */
     w.streak = (w.lastMet === yestKey()) ? (w.streak || 0) + 1 : 1;
     w.lastMet = w.day;
     if (w.streak > w.best) w.best = w.streak;
@@ -5221,14 +5267,68 @@ function render(p, dir) {
   };
 
   /* a page read on paper, or a miscount put right by hand */
+  /* a toast with «تراجع»: a wrong tap is one tap away from being undone */
+  var utoast = null, utimer = 0;
+  function hideUndo() {
+    if (utimer) { clearTimeout(utimer); utimer = 0; }
+    if (utoast) utoast.classList.remove('show');
+  }
+  function showUndo(msg, undo) {
+    if (!utoast) {
+      utoast = mk('div', 'wird-undo');
+      utoast.id = 'wird-undo';
+      (q('#app') || document.body).appendChild(utoast);
+    }
+    utoast.innerHTML = '<span></span><button type="button">تراجع</button>';
+    utoast.querySelector('span').textContent = msg;
+    utoast.querySelector('button').addEventListener('click', function () {
+      hideUndo();
+      try { undo(); } catch (e) {}
+    });
+    utoast.classList.add('show');
+    if (utimer) clearTimeout(utimer);
+    utimer = setTimeout(hideUndo, 6000);
+  }
+  W.wirdUndoHide = hideUndo;
+
   W.wirdAdd = function () {
     try {
       var w = roll();
+      var g = goal();
+      var snap = { pages: w.pages.slice(), met: w.met, streak: w.streak, best: w.best, lastMet: w.lastMet };
       w.pages.push('m' + Date.now());
       var was = w.met;
-      if (!w.met && w.pages.length >= goal()) met(w);
+      if (!w.met && w.pages.length >= g) met(w);
       after(w);
-      if (W.toast) W.toast(w.met && !was ? 'تم ورد النهارده ✓' : 'زوّدنا صفحة للورد');
+      var d = Math.min(w.pages.length, 999);
+      var msg = (w.met && !was) ? 'تم الورد ✓ خلصت ' + ar(d) + ' من ' + ar(g)
+              : (w.met ? 'اتحسبت صفحة — الورد خلص أصلاً ' + ar(d) + ' من ' + ar(g)
+                       : 'اتحسبت صفحة — خلصت ' + ar(d) + ' من ' + ar(g));
+      showUndo(msg, function () {
+        var w2 = roll();
+        w2.pages = snap.pages;
+        w2.met = snap.met;
+        w2.streak = snap.streak;
+        w2.best = snap.best;
+        w2.lastMet = snap.lastMet;
+        save();
+        paint();
+        if (W.planSoon) { try { W.planSoon(); } catch (e) {} }
+        if (W.toast) W.toast('اتشالت — رجعنا لـ ' + ar(snap.pages.length) + ' صفحة');
+      });
+    } catch (e) {}
+  };
+
+  /* start the day's count again — the streak is his, it stays */
+  W.wirdReset = function () {
+    try {
+      var w = roll();
+      w.pages = [];
+      w.met = false;
+      save();
+      paint();
+      if (W.planSoon) { try { W.planSoon(); } catch (e) {} }
+      if (W.toast) W.toast('اتصفّر عدّاد النهارده — الستريك زي ما هو');
     } catch (e) {}
   };
 
@@ -5250,6 +5350,15 @@ function render(p, dir) {
     if (n === 2) return 'يومين متتاليين';
     if (n <= 10) return ar(n) + ' أيام متتالية';
     return ar(n) + ' يوم متتالي';
+  }
+  function pword(n) {
+    return (n >= 3 && n <= 10) ? 'صفحات' : 'صفحة';
+  }
+  function remTxt(n) {
+    if (n <= 0) return 'خلص الهدف';
+    if (n === 1) return 'فاضل صفحة واحدة';
+    if (n === 2) return 'فاضل صفحتين';
+    return 'فاضل ' + ar(n) + (n <= 10 ? ' صفحات' : ' صفحة');
   }
   function bestLabel(n) {
     if (!n) return 'لسه مفيش سلسلة';
@@ -5275,20 +5384,42 @@ function render(p, dir) {
           '<b>' + streakLabel(w.streak) + '</b></span>' +
       '</div>' +
       '<div class="wird-row">' +
-        '<div class="wird-st g"><b>' + ar(g) + '</b><i>الهدف</i></div>' +
-        '<div class="wird-st d"><b>' + ar(d) + '</b><i>خلصت</i></div>' +
-        '<div class="wird-st r"><b>' + ar(rem) + '</b><i>الباقي</i></div>' +
+        '<div class="wird-st g"><b>' + ar(g) + '</b><i>هدف النهارده</i></div>' +
+        '<div class="wird-st d"><b>' + ar(d) + '</b><i>اللي خلصته</i></div>' +
+        '<div class="wird-st r"><b>' + ar(rem) + '</b><i>فاضل</i></div>' +
+      '</div>' +
+      '<div class="wird-cap">' +
+        (w.met ? 'خلصت الهدف كامل — ' + ar(d) + ' من ' + ar(g) + ' ' + pword(g)
+               : ar(d) + ' من ' + ar(g) + ' ' + pword(g) + ' · ' + remTxt(rem)) +
       '</div>' +
       '<div class="wird-bar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="wird-foot">' +
         '<span class="wird-best">' + bestLabel(w.best) + '</span>' +
         (w.met ? '<span class="wird-ok">تم ✓</span>' : '') +
+        (d > 0 ? '<button class="wird-reset" type="button" aria-label="تصفير عدّاد النهارده">تصفير</button>' : '') +
         '<button class="wird-add" type="button">زوّد صفحة</button>' +
       '</div>';
     var add = el.querySelector('.wird-add');
     if (add) add.addEventListener('click', function () { W.wirdAdd(); });
+    var rst = el.querySelector('.wird-reset');
+    if (rst) rst.addEventListener('click', function () { askReset(d); });
   }
   W.wirdPaint = paint;
+
+  /* a small confirmation, so a wrong tap can't wipe the day by accident */
+  function askReset(d) {
+    if (!W.wdOpen || !W.wdFoot) { return; }
+    W.wdOpen('تصفير عدّاد النهارده', 'الستريك وأطول سلسلة مش هيتأثروا.', function (body) {
+      var p = mk('div', 'wd-sub');
+      p.style.margin = '6px 0 2px';
+      p.textContent = 'هيتشال اللي اتحسب النهارده (' + ar(d) + ' ' + (d === 1 ? 'صفحة' : (d <= 10 ? 'صفحات' : 'صفحة')) + ') وتبدأ من صفر.';
+      body.appendChild(p);
+      W.wdFoot(body, 'صفّر', function () {
+        W.wdClose();
+        W.wirdReset();
+      });
+    });
+  }
 
   function mount() {
     try {

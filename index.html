@@ -1428,9 +1428,11 @@ html[data-theme="light"] .ix-row.here{background:rgba(138,106,30,.09)}
 .wird-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;
   padding:7px 0 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .wird-st b{font-size:17px;font-weight:700;line-height:1.15;color:var(--txt)}
-.wird-st i{font-style:normal;font-size:10.5px;color:var(--muted)}
+.wird-st i{font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap}
 .wird-st.g b{color:var(--gold)}
 .wird-st.d b{color:var(--green)}
+.wird-cap{font-size:11px;color:var(--muted);margin:0 2px 5px}
+.wird-c.met .wird-cap{color:var(--green);font-weight:600}
 .wird-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.07);
   border:1px solid var(--line);overflow:hidden;display:flex;justify-content:flex-start}
 .wird-bar i{display:block;height:100%;border-radius:999px;transition:width .4s var(--ease);
@@ -1439,11 +1441,16 @@ html[data-theme="light"] .ix-row.here{background:rgba(138,106,30,.09)}
 .wird-foot{display:flex;align-items:center;gap:8px;margin-top:9px}
 .wird-best{font-size:11px;color:var(--muted)}
 .wird-ok{margin-inline-start:auto;font-size:11.5px;font-weight:600;color:var(--green)}
+.wird-reset{padding:5px 10px;border-radius:999px;font-size:10.5px;color:var(--muted2);
+  background:transparent;border:1px solid var(--line);margin-inline-start:auto}
+.wird-reset:active{background:rgba(255,255,255,.05)}
+html[data-theme="light"] .wird-reset:active{background:rgba(20,45,35,.05)}
 .wird-add{margin-inline-start:auto;padding:5px 12px;border-radius:999px;font-size:11.5px;
   color:var(--gold);background:rgba(217,182,121,.12);border:1px solid rgba(217,182,121,.3);
   transition:transform .14s var(--ease)}
 .wird-add:active{transform:scale(.96)}
 .wird-ok + .wird-add{margin-inline-start:8px}
+.wird-reset + .wird-add{margin-inline-start:8px}
 html[data-theme="light"] .wird-c{
   background:linear-gradient(160deg,rgba(138,106,30,.11),rgba(138,106,30,.03) 58%,rgba(30,122,91,.05));
   border-color:rgba(138,106,30,.24);box-shadow:0 8px 22px rgba(20,45,35,.07)}
@@ -1455,6 +1462,16 @@ html[data-theme="light"] .wird-bar{background:rgba(20,45,35,.12)}
 html[data-theme="light"] .wird-fire{background:rgba(138,106,30,.12);border-color:rgba(138,106,30,.26)}
 html[data-theme="light"] .wird-c.met .wird-fire{background:rgba(30,122,91,.12);border-color:rgba(30,122,91,.28)}
 html[data-theme="light"] .wird-add{background:rgba(138,106,30,.1);border-color:rgba(138,106,30,.28)}
+
+/* typing the custom daily goal */
+.wird-goal-unit{text-align:center;font-size:11.5px;color:var(--muted);margin:0 0 4px}
+.wird-goal-in{flex:0 0 auto;width:72px !important;max-width:72px;height:38px;text-align:center;border-radius:13px;font-size:19px;font-weight:600;
+  border:1px solid var(--gold-dim);background:rgba(217,182,121,.08);color:var(--txt);
+  font-variant-numeric:tabular-nums;outline:none}
+.wird-goal-in:focus{border-color:var(--gold);background:rgba(217,182,121,.14)}
+.wird-goal-unit{font-size:12.5px;color:var(--muted)}
+html[data-theme="light"] .wird-goal-in{background:rgba(138,106,30,.06);border-color:rgba(138,106,30,.3)}
+html[data-theme="light"] .wird-goal-in:focus{background:rgba(138,106,30,.1);border-color:var(--gold)}
 
 /* the custom-goal stepper inside the daily-goal sheet */
 .wird-step{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px}
@@ -1515,6 +1532,22 @@ html[data-theme="light"] .rng-stop{background:rgba(138,106,30,.1);border-color:r
 .qs-row:active{transform:scale(.99)}
 .qs-ref{display:block;font-size:11px;color:var(--gold);margin-bottom:4px}
 .qs-t{display:block;font-family:'Ward Naskh',serif;font-size:15px;line-height:1.95}
+
+/* undo toast for the daily-wird counter */
+.wird-undo{
+  position:absolute;left:50%;bottom:calc(var(--sab) + 84px);transform:translate(-50%,10px);
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:999px;z-index:36;
+  background:rgba(13,21,19,.96);border:1px solid rgba(217,182,121,.32);color:var(--txt);
+  font-size:11.5px;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:calc(100% - 28px);
+  opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease);
+}
+.wird-undo.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.wird-undo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wird-undo button{flex:none;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:600;
+  background:rgba(217,182,121,.16);border:1px solid rgba(217,182,121,.34);color:var(--gold)}
+html[data-theme="light"] .wird-undo{background:#FBF6EA;border-color:rgba(138,106,30,.3);
+  box-shadow:0 10px 26px rgba(20,45,35,.14)}
+html[data-theme="light"] .wird-undo button{background:rgba(138,106,30,.12);border-color:rgba(138,106,30,.3)}
 
 </style>
 <style id="ms-ornaments">
