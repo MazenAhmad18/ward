@@ -1375,10 +1375,12 @@ html[data-theme] .ms-page.th-sepia .kh-foot button{
 .ms-nm, .ms-page.th-dark .ms-nm, .ms-page.th-light .ms-nm, .ms-page.th-sepia .ms-nm{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   display:flex;align-items:center;justify-content:center;
-  padding:.02em .95em;border:1.4px solid currentColor;border-radius:7px;
+  /* 3.2.1: the two inner frame lines used to cut through the tashkeel of the
+     surah name; the plaque now carries one line, pushed out, with room above
+     and below for the marks. */
+  padding:.30em .95em;border:0;border-radius:9px;
   background:var(--ms-bg);
-  outline:1px solid currentColor;outline-offset:-4px;
-  box-shadow:0 0 0 2px var(--ms-bg),0 0 0 2.9px currentColor;
+  box-shadow:0 0 0 1.4px currentColor;
   font-weight:400;font-size:1.04em;letter-spacing:0;white-space:nowrap;
 }
 .ms-nm::before, .ms-page.th-dark .ms-nm::before, .ms-page.th-light .ms-nm::before, .ms-page.th-sepia .ms-nm::before,.ms-nm::after, .ms-page.th-dark .ms-nm::after, .ms-page.th-light .ms-nm::after, .ms-page.th-sepia .ms-nm::after{
