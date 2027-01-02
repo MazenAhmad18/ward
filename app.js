@@ -1757,6 +1757,7 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     } else {
       show(TABS[name]);
       if (name === 'mushaf' && W.mushafPaint) W.mushafPaint();
+      if (name === 'mushaf' && W.msRefit) W.msRefit();
       if (name === 'times' && W.timesPaint) W.timesPaint();
       if (name === 'adhkar' && W.adhkarPaint) W.adhkarPaint();
     }
@@ -2317,6 +2318,99 @@ window.WARD_TAFSIR=[["باسم الله أبدأ قراءة القرآن، مس�
     }
   }
 
+  /* the reader's real window: the page must fill it, and vh inside the Android
+     WebView can freeze at the height it had before the system insets settled,
+     so the height is measured from the scroll box itself. */
+  function pageRoom() {
+    var sc = q('#ms-scroll');
+    if (!sc) return 0;
+    var h = sc.clientHeight;
+    if (!h) return 0;
+    var sr = sc.getBoundingClientRect();
+    var origin = sr.top - (sc.scrollTop || 0);      /* where the page content starts */
+    var nav = q('#nav');
+    var bottom = (nav && !nav.classList.contains('hide')) ? nav.getBoundingClientRect().top : sr.bottom;
+    var ft = q('.ms-foot');
+    var fh = ft ? Math.round(ft.getBoundingClientRect().height) : 0;
+    var room = Math.round(bottom - origin - fh - 8);
+    return Math.max(220, Math.min(room, h));
+  }
+
+  /* the height the ayahs really take: the page box is taller than its text, so
+     scrollHeight cannot be trusted here - the page is measured with its floor
+     lifted for the length of one synchronous read (nothing paints in between) */
+  function contentHeight(p) {
+    var keep = p.style.minHeight;
+    p.style.minHeight = '0px';
+    var cs = getComputedStyle(p);
+    var padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+    var h = p.getBoundingClientRect().height - padT - padB;
+    p.style.minHeight = keep;
+    return h;
+  }
+
+  /* fill the screen: the paper takes the whole window, and the text is scaled so
+     it fills the paper - up when the page is short, and down only when that
+     removes the scrolling entirely (a small shrink is worth it, a big one is not:
+     past 0.85 the page keeps the size he picked and scrolls like before) */
+  function fitPage(tries) {
+    var p = q('#ms-page');
+    if (!p) return;
+    var room = pageRoom();
+    if (!room) {
+      /* the screen is not on show yet: look again shortly, whatever door he came in by */
+      if (!tries) tries = 0;
+      if (tries < 3) setTimeout(function () { fitPage(tries + 1); }, 250);
+      return;
+    }
+    p.style.minHeight = room + 'px';
+    if (!MS || MS.fill === false || p.classList.contains('kh-page')) {
+      p.style.removeProperty('--ms-fit');
+      return;
+    }
+    var cs = getComputedStyle(p);
+    var padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+    var avail = room - padT - padB;
+    if (avail <= 0) return;
+    function at(f) {
+      p.style.setProperty('--ms-fit', f.toFixed(3));
+      return contentHeight(p);
+    }
+    var c1 = at(1), fit = 1;
+    if (c1 < avail * 0.99) {
+      /* short page: grow until it fills, but never past 1.9 */
+      var lo = 1, hi = 1.9, mid, i;
+      for (i = 0; i < 6; i++) {
+        mid = (lo + hi) / 2;
+        if (at(mid) <= avail * 0.99) lo = mid; else hi = mid;
+      }
+      fit = lo;
+    } else if (c1 > avail && c1 <= avail / 0.85) {
+      /* a small overflow: shrink just enough to kill the scroll */
+      var lo2 = 0.85, hi2 = 1, mid2, j;
+      for (j = 0; j < 6; j++) {
+        mid2 = (lo2 + hi2) / 2;
+        if (at(mid2) <= avail * 0.995) lo2 = mid2; else hi2 = mid2;
+      }
+      fit = lo2;
+    }
+    p.style.setProperty('--ms-fit', fit.toFixed(3));
+    /* the surah name is sized in em, so it has to be re-fitted at the new size */
+    fitSuraNames(p);
+  }
+  var fitT = null;
+  function refitSoon() {
+    clearTimeout(fitT);
+    fitT = setTimeout(fitPage, 60);
+  }
+  W.msFit = fitPage;
+  W.msRefit = refitSoon;
+  window.addEventListener('resize', refitSoon);
+  window.addEventListener('orientationchange', refitSoon);
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+    document.fonts.ready.then(function () { refitSoon(); });
+  }
+
 function render(p, dir) {
     if (!PAGES.length) {
       q('#ms-page').innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px 10px">المصحف بيتحمّل…</div>';
@@ -2375,6 +2469,7 @@ function render(p, dir) {
     if (next) next.disabled = p >= N + 1;
     var sc = q('#ms-scroll');
     if (sc) sc.scrollTop = 0;
+    fitPage();
     if (boundSeen && !isKh) showBound(p); else boundSeen = true;
   }
   W.mushafRender = render;
@@ -2830,7 +2925,7 @@ function render(p, dir) {
   });
 
   /* ================= mushaf settings (font / theme / text) ================= */
-  var MS = { font: 100, theme: 'auto', test: false };
+  var MS = { font: 100, theme: 'auto', test: false, fill: true };
 
   function loadMS() {
     try {
@@ -2842,6 +2937,7 @@ function render(p, dir) {
       if (st.msTheme && st.msThemeV2) MS.theme = st.msTheme;
       else if (st.msTheme && st.msTheme !== 'dark') MS.theme = st.msTheme;
       MS.test = !!st.msTest;
+      if (st.msFill != null) MS.fill = !!st.msFill;
     } catch (e) {}
   }
   function saveMS() {
@@ -2851,6 +2947,7 @@ function render(p, dir) {
       ST.set.msTheme = MS.theme;
       ST.set.msThemeV2 = 1;
       ST.set.msTest = MS.test;
+      ST.set.msFill = MS.fill ? 1 : 0;
       if (W.saveST) W.saveST();
     } catch (e) {}
   }
@@ -2869,6 +2966,7 @@ function render(p, dir) {
     }
     var chip = q('#ms-testchip');
     if (chip) chip.hidden = !MS.test;
+    if (W.msRefit) W.msRefit();
   }
   function setTest(on) {
     MS.test = !!on;
@@ -2896,12 +2994,15 @@ function render(p, dir) {
         seg('font', MS.font, [[90, 'صغير'], [100, 'متوسط'], [115, 'كبير']]) + '</div>' +
       '<div class="ms-row"><span class="ms-lbl">نمط الصفحة</span>' +
         seg('theme', MS.theme, [['auto', 'تلقائي'], ['dark', 'داكن'], ['sepia', 'سيبيا'], ['light', 'فاتح']]) + '</div>' +
+      '<div class="ms-row"><span class="ms-lbl">ملء الصفحة</span>' +
+        seg('fill', MS.fill ? '1' : '0', [['1', 'تلقائي'], ['0', 'مقاس ثابت']]) + '</div>' +
       '<div class="ms-row"><span class="ms-lbl">النص</span>' +
         '<button class="ms-wide" id="ms-sw-text">' +
         (MS.test ? 'النص مخفي · اضغط لإظهاره' : 'النص ظاهر · اضغط لإخفائه') + '</button></div>' +
       '<div class="ms-hint">وضع الاختبار بيخفي الآيات لحد ما تدوس على أي آية فتظهر لوحدها. ' +
       'الزرار اللي فوق بيرجّع النص كله في أي وقت، وكذلك الشريط اللي فوق صفحة المصحف. ' +
-      'نمط الصفحة بيلوّن الورق كله والنص والأرقام والإطار، و«تلقائي» بيتبع ثيم التطبيق.</div>';
+      'نمط الصفحة بيلوّن الورق كله والنص والأرقام والإطار، و«تلقائي» بيتبع ثيم التطبيق. ' +
+      'و«ملء الصفحة» بيظبط حجم النص عشان الصفحة تبقى مليانة الشاشة؛ لو عايز مقاسك إنت اختار «مقاس ثابت».</div>';
   }
 
   function openMsSheet() {
@@ -2932,6 +3033,7 @@ function render(p, dir) {
       var k = wrap.dataset.k, v = t.dataset.v;
       if (k === 'font') MS.font = +v;
       else if (k === 'theme') MS.theme = v;
+      else if (k === 'fill') MS.fill = v === '1';
       saveMS();
       applyMS();
       paintMsSheet();
